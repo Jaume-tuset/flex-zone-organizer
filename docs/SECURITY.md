@@ -1,0 +1,26 @@
+# Security model
+
+## Data classification
+| Data | Sensitivity | Sprint 1 status |
+|---|---|---|
+| Theme preference | Low | Stored (DataStore / localStorage) |
+| Schedules, yard/position labels | Medium | Not stored yet |
+| Access codes | **High** | Not stored yet |
+| Delivery addresses, parcel info, photos | **High** (third-party personal data) | Not stored yet |
+
+## Controls implemented (Sprint 1)
+- Android requests only `ACCESS_NETWORK_STATE`. **No `INTERNET` permission** while no backend exists.
+- `allowBackup="false"`, plus `data_extraction_rules.xml` excluding every domain from cloud backup and device transfer.
+- No logging of any user data. The outbox stores error *codes* only, never raw server messages.
+- No secrets in the repo. `.gitignore` excludes `.env*` (except `.env.example`), keystores and `local.properties`.
+- Web: with `VITE_API_BASE_URL` empty, the API client makes no requests. The bearer token is passed through a callback and never logged.
+- R8 minification is enabled for release builds.
+
+## Planned controls
+- **Access codes (Sprint 3):** encrypted at rest with an AES-GCM key held in the Android Keystore (non-exportable). They are never logged, never included in list APIs and never put into the outbox in clear text. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
+- **Images (Sprint 2):** received only through Android's share sheet (`ACTION_SEND`). They are stored in app-private storage, never uploaded automatically, and OCR runs on-device (ML Kit). The app does not read WhatsApp data in any other way.
+- **Auth (Sprint 8):** short-lived access tokens plus rotating refresh tokens, with tokens stored encrypted with a Keystore key. HTTPS only (a network security config will block cleartext traffic), and login is rate-limited.
+- **Backups (Sprint 9):** an explicit, encrypted, user-initiated design.
+
+## Out of scope / rules
+No scraping of WhatsApp, no bypassing of Android permissions, no access to company or Amazon systems without an authorized integration, and no impersonation of official apps.

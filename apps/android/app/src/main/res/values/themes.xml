@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window-level theme only; all UI styling lives in Compose (ui/theme). -->
+    <style name="Theme.FZO" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fzo_window_background</item>
+    </style>
+</resources>

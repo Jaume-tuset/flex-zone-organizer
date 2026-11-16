@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+/* Dark mode is driven by the `dark` class on <html> (see theme/ThemeProvider). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Palette shared with Android (apps/android/.../ui/theme/Theme.kt). Keep both in sync. */
+@theme {
+  --color-primary: var(--fzo-primary);
+  --color-on-primary: var(--fzo-on-primary);
+  --color-primary-container: var(--fzo-primary-container);
+  --color-bg: var(--fzo-bg);
+  --color-fg: var(--fzo-fg);
+  --color-muted: var(--fzo-muted);
+  --color-surface: var(--fzo-surface);
+  --color-surface-variant: var(--fzo-surface-variant);
+  --color-outline: var(--fzo-outline);
+  --color-success: var(--fzo-success);
+  --color-on-success: var(--fzo-on-success);
+  --color-warning: var(--fzo-warning);
+  --color-on-warning: var(--fzo-on-warning);
+  --color-danger: var(--fzo-danger);
+  --color-on-danger: var(--fzo-on-danger);
+}
+
+:root {
+  color-scheme: light; /* native controls follow the chosen theme, not the OS */
+  --fzo-primary: #0b5cad;
+  --fzo-on-primary: #ffffff;
+  --fzo-primary-container: #d5e3ff;
+  --fzo-bg: #f7f9fc;
+  --fzo-fg: #191c20;
+  --fzo-muted: #43474e;
+  --fzo-surface: #eceef2;
+  --fzo-surface-variant: #e0e2ec;
+  --fzo-outline: #c4c6cf;
+  --fzo-success: #1b6d2f;
+  --fzo-on-success: #ffffff;
+  --fzo-warning: #8a5100;
+  --fzo-on-warning: #ffffff;
+  --fzo-danger: #ba1a1a;
+  --fzo-on-danger: #ffffff;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --fzo-primary: #a7c8ff;
+  --fzo-on-primary: #003063;
+  --fzo-primary-container: #00468b;
+  --fzo-bg: #0f1419;
+  --fzo-fg: #e1e2e8;
+  --fzo-muted: #c4c6cf;
+  --fzo-surface: #1c2025;
+  --fzo-surface-variant: #43474e;
+  --fzo-outline: #43474e;
+  --fzo-success: #8ad89a;
+  --fzo-on-success: #003914;
+  --fzo-warning: #ffb870;
+  --fzo-on-warning: #4a2800;
+  --fzo-danger: #ffb4ab;
+  --fzo-on-danger: #690005;
+}
+
+body {
+  margin: 0;
+  background: var(--fzo-bg);
+  color: var(--fzo-fg);
+  font-family: Roboto, 'Segoe UI', system-ui, sans-serif;
+}

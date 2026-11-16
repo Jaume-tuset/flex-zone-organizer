@@ -1,0 +1,42 @@
+# ---- OS / editors ----
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# ---- Secrets (never commit) ----
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+
+# ---- Android / Gradle ----
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.hprof
+
+# ---- Web / Node ----
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+.vite/
+
+# ---- Backend (future Laravel) ----
+backend/api/vendor/
+backend/api/storage/*.key

@@ -1,0 +1,63 @@
+package com.flexzone.organizer.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room.Room
+import com.flexzone.organizer.data.connectivity.AndroidNetworkMonitor
+import com.flexzone.organizer.data.local.FzoDatabase
+import com.flexzone.organizer.data.local.FzoMigrations
+import com.flexzone.organizer.data.local.OutboxDao
+import com.flexzone.organizer.data.preferences.DataStoreSettingsRepository
+import com.flexzone.organizer.data.sync.RoomSyncStatusRepository
+import com.flexzone.organizer.domain.repository.NetworkMonitor
+import com.flexzone.organizer.domain.repository.SettingsRepository
+import com.flexzone.organizer.domain.repository.SyncStatusRepository
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object StorageModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabase(@ApplicationContext context: Context): FzoDatabase =
+        Room.databaseBuilder(context, FzoDatabase::class.java, FzoDatabase.NAME)
+            .addMigrations(*FzoMigrations.ALL)
+            .build()
+
+    @Provides
+    fun provideOutboxDao(db: FzoDatabase): OutboxDao = db.outboxDao()
+
+    @Provides
+    @Singleton
+    fun providePreferencesDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create {
+            context.preferencesDataStoreFile(DataStoreSettingsRepository.FILE_NAME)
+        }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor
+
+    @Binds
+    @Singleton
+    abstract fun bindSyncStatusRepository(impl: RoomSyncStatusRepository): SyncStatusRepository
+}

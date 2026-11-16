@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fzo_window_background">#FFF7F9FC</color>
+    <color name="fzo_launcher_background">#FF0B5CAD</color>
+    <color name="fzo_launcher_foreground">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flex Zone Organizer</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Inicio</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Panel del día</string>
+    <string name="dashboard_subtitle">Base técnica (Sprint 1). Los módulos operativos aún no están implementados.</string>
+    <string name="dashboard_status_title">Estado</string>
+    <string name="dashboard_modules_title">Módulos</string>
+    <string name="placeholder_badge">Próximamente · Sprint %1$d</string>
+    <string name="placeholder_not_implemented">Aún no implementado</string>
+
+    <string name="module_schedule">Horario de trabajo</string>
+    <string name="module_schedule_desc">Horario diario e importación desde imágenes compartidas.</string>
+    <string name="module_checklist">Checklist de preparación</string>
+    <string name="module_checklist_desc">Pasos editables de preparación de furgoneta y almacén.</string>
+    <string name="module_warehouse">Almacén y vehículo</string>
+    <string name="module_warehouse_desc">Patios, posiciones y referencias configurables.</string>
+    <string name="module_parcels">Paquetes y bolsas</string>
+    <string name="module_parcels_desc">Identificación y organización de paquetes.</string>
+    <string name="module_zones">Zonas geográficas</string>
+    <string name="module_zones_desc">Agrupación de entregas por zonas.</string>
+    <string name="module_routes">Ruta</string>
+    <string name="module_routes_desc">Orden de entrega con motor de rutas real.</string>
+    <string name="module_deliveries">Entregas</string>
+    <string name="module_deliveries_desc">Progreso, fallidas y pendientes.</string>
+
+    <!-- Status -->
+    <string name="status_online">En línea</string>
+    <string name="status_offline">Sin conexión</string>
+    <string name="status_sync_pending">Sincronización pendiente (%1$d)</string>
+    <string name="status_sync_error">Error de sincronización (%1$d)</string>
+    <string name="status_network_label">Red</string>
+    <string name="status_sync_label">Sincronización</string>
+    <string name="status_sync_idle">Sin cambios pendientes</string>
+    <string name="status_sync_not_configured">Servidor no configurado (Sprint 8). Todos los datos se guardan solo en este dispositivo.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_appearance">Apariencia</string>
+    <string name="theme_system">Según el sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_storage_note">Los datos se guardan localmente en el dispositivo. No se envía información a ningún servidor.</string>
+</resources>

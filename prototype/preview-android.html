@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FZO · Vista previa</title>
+<style>
+  :root {
+    --primary:#0B5CAD; --on-primary:#fff; --primary-container:#D5E3FF;
+    --bg:#F7F9FC; --on-bg:#191C20; --surface-container:#ECEEF2; --surface-variant:#E0E2EC;
+    --on-surface-variant:#43474E; --outline:#C4C6CF; --error:#BA1A1A; --on-error:#fff;
+    --success:#1B6D2F; --on-success:#fff; --warning:#8A5100; --on-warning:#fff;
+    --nav-bg:#ECEEF2; --nav-indicator:#D5E3FF;
+  }
+  .dark {
+    --primary:#A7C8FF; --on-primary:#003063; --primary-container:#00468B;
+    --bg:#0F1419; --on-bg:#E1E2E8; --surface-container:#1C2025; --surface-variant:#43474E;
+    --on-surface-variant:#C4C6CF; --outline:#43474E; --error:#FFB4AB; --on-error:#690005;
+    --success:#8AD89A; --on-success:#003914; --warning:#FFB870; --on-warning:#4A2800;
+    --nav-bg:#1C2025; --nav-indicator:#00468B;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Roboto, "Segoe UI", system-ui, sans-serif; background:#2a2d33; color:#e8e8e8;
+         display:flex; flex-wrap:wrap; gap:32px; justify-content:center; align-items:flex-start; padding:24px 16px; }
+  .side { max-width:300px; font-size:14px; line-height:1.5; }
+  .side h1 { font-size:18px; margin:0 0 4px; }
+  .side p.note { background:#3a3f47; border-left:3px solid #FFB870; padding:8px 10px; border-radius:4px; }
+  .side fieldset { border:1px solid #555; border-radius:8px; margin:12px 0; padding:8px 12px; }
+  .side legend { padding:0 4px; color:#bbb; }
+  .side label { display:block; padding:3px 0; cursor:pointer; }
+  .phone { width:360px; max-width:100%; height:740px; border-radius:36px; border:10px solid #111; background:var(--bg); color:var(--on-bg);
+           overflow:hidden; display:flex; flex-direction:column; box-shadow:0 20px 50px rgba(0,0,0,.5); flex-shrink:0; }
+  .statusbar { height:28px; display:flex; justify-content:space-between; align-items:center; padding:0 18px; font-size:12px; color:var(--on-surface-variant); }
+  .content { flex:1; overflow-y:auto; padding:16px; }
+  .screen { display:none; } .screen.active { display:block; }
+  h2 { font-size:28px; font-weight:400; margin:0 0 4px; }
+  .muted { color:var(--on-surface-variant); font-size:14px; margin:0 0 12px; }
+  h3 { font-size:16px; font-weight:500; margin:20px 0 10px; }
+  .card { background:var(--surface-container); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .card-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; gap:8px; }
+  .card-row strong { font-size:16px; font-weight:500; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:500; }
+  .kv { font-size:14px; margin:4px 0; } .kv span { color:var(--on-surface-variant); }
+  .small { font-size:12px; color:var(--on-surface-variant); margin-top:8px; }
+  .ph { border:1px solid var(--outline); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .ph b { font-size:14px; font-weight:500; display:block; } .ph p { margin:4px 0; font-size:12px; color:var(--on-surface-variant); }
+  .ph em { font-style:normal; font-size:12px; font-weight:500; color:var(--primary); }
+  .radio { display:flex; align-items:center; gap:14px; min-height:48px; cursor:pointer; font-size:16px; }
+  .radio i { width:20px; height:20px; border-radius:50%; border:2px solid var(--on-surface-variant); display:grid; place-items:center; }
+  .radio.sel i { border-color:var(--primary); } .radio.sel i::after { content:""; width:10px; height:10px; border-radius:50%; background:var(--primary); }
+  nav { height:80px; background:var(--nav-bg); display:flex; }
+  nav button { flex:1; background:none; border:0; color:var(--on-surface-variant); font:inherit; font-size:12px; font-weight:500; cursor:pointer;
+               display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  nav button .ind { width:64px; height:32px; border-radius:16px; display:grid; place-items:center; }
+  nav button.active { color:var(--on-bg); } nav button.active .ind { background:var(--nav-indicator); }
+  svg { width:20px; height:20px; fill:currentColor; }
+  .chip svg { width:18px; height:18px; }
+</style>
+</head>
+<body>
+<div class="side">
+  <h1>Flex Zone Organizer — vista previa</h1>
+  <p class="note">Maqueta HTML/CSS de las pantallas Android del Sprint 1 (mismos textos y colores que el código Kotlin). No es la app real: solo sirve para revisar el aspecto.</p>
+  <fieldset>
+    <legend>Simular estado (solo demo)</legend>
+    <label><input type="radio" name="st" value="offline" checked> Sin conexión</label>
+    <label><input type="radio" name="st" value="online"> En línea</label>
+    <label><input type="radio" name="st" value="pending"> Sincronización pendiente</label>
+    <label><input type="radio" name="st" value="error"> Error de sincronización</label>
+  </fieldset>
+  <p>El tema se cambia desde <b>Ajustes</b> dentro del móvil, igual que en la app.</p>
+</div>
+<div class="phone" id="phone">
+  <div class="statusbar"><span>9:41</span><span>▾ ▮</span></div>
+  <div class="content">
+    <section class="screen active" id="dashboard">
+      <h2>Panel del día</h2>
+      <p class="muted">Base técnica (Sprint 1). Los módulos operativos aún no están implementados.</p>
+      <div class="card">
+        <div class="card-row"><strong>Estado</strong><span class="chip" id="chip"></span></div>
+        <div class="kv"><span>Red: </span><b id="net"></b></div>
+        <div class="kv"><span>Sincronización: </span><b id="sync"></b></div>
+        <div class="small">Servidor no configurado (Sprint 8). Todos los datos se guardan solo en este dispositivo.</div>
+      </div>
+      <h3>Módulos</h3>
+      <div id="modules"></div>
+    </section>
+    <section class="screen" id="settings">
+      <h2>Ajustes</h2>
+      <h3>Apariencia</h3>
+      <div id="themes"></div>
+      <h3>Acerca de</h3>
+      <div style="font-size:16px">Versión 0.1.0-sprint1</div>
+      <div class="small">Los datos se guardan localmente en el dispositivo. No se envía información a ningún servidor.</div>
+    </section>
+  </div>
+  <nav>
+    <button class="active" data-go="dashboard"><span class="ind"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></span>Inicio</button>
+    <button data-go="settings"><span class="ind"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></span>Ajustes</button>
+  </nav>
+</div>
+<script>
+  const icons = {
+    ok:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/></svg>',
+    info:'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+    sync:'<svg viewBox="0 0 24 24"><path d="M17.6 6.4A8 8 0 1 0 19.7 14h-2.1a6 6 0 1 1-1.4-6.2L13 11h7V4z"/></svg>',
+    warn:'<svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>'
+  };
+  const states = {
+    offline:{ chip:'Sin conexión', bg:'--surface-variant', fg:'--on-surface-variant', icon:'info', net:'Sin conexión', sync:'Sin cambios pendientes' },
+    online:{ chip:'En línea', bg:'--success', fg:'--on-success', icon:'ok', net:'En línea', sync:'Sin cambios pendientes' },
+    pending:{ chip:'Sincronización pendiente (2)', bg:'--warning', fg:'--on-warning', icon:'sync', net:'Sin conexión', sync:'Sincronización pendiente (2)' },
+    error:{ chip:'Error de sincronización (1)', bg:'--error', fg:'--on-error', icon:'warn', net:'En línea', sync:'Error de sincronización (1)' }
+  };
+  function setState(k){
+    const s = states[k], chip = document.getElementById('chip');
+    chip.innerHTML = icons[s.icon] + s.chip;
+    chip.style.background = `var(${s.bg})`; chip.style.color = `var(${s.fg})`;
+    document.getElementById('net').textContent = s.net;
+    document.getElementById('sync').textContent = s.sync;
+  }
+  document.querySelectorAll('input[name=st]').forEach(r => r.onchange = () => setState(r.value));
+  setState('offline');
+  const modules = [
+    ['Horario de trabajo','Horario diario e importación desde imágenes compartidas.',2],
+    ['Checklist de preparación','Pasos editables de preparación de furgoneta y almacén.',2],
+    ['Almacén y vehículo','Patios, posiciones y referencias configurables.',3],
+    ['Paquetes y bolsas','Identificación y organización de paquetes.',4],
+    ['Zonas geográficas','Agrupación de entregas por zonas.',5],
+    ['Ruta','Orden de entrega con motor de rutas real.',6],
+    ['Entregas','Progreso, fallidas y pendientes.',7]
+  ];
+  document.getElementById('modules').innerHTML = modules.map(([t,d,s]) =>
+    `<div class="ph"><b>${t}</b><p>${d}</p><em>Próximamente · Sprint ${s}</em></div>`).join('');
+  const phone = document.getElementById('phone');
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  let theme = 'system';
+  const themes = [['system','Según el sistema'],['light','Claro'],['dark','Oscuro']];
+  function applyTheme(){
+    const dark = theme === 'dark' || (theme === 'system' && mq.matches);
+    phone.classList.toggle('dark', dark);
+    document.getElementById('themes').innerHTML = themes.map(([k,l]) =>
+      `<div class="radio ${k===theme?'sel':''}" data-t="${k}"><i></i>${l}</div>`).join('');
+    document.querySelectorAll('.radio').forEach(el => el.onclick = () => { theme = el.dataset.t; applyTheme(); });
+  }
+  mq.addEventListener('change', applyTheme);
+  applyTheme();
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === b.dataset.go));
+  });
+</script>
+</body>
+</html>
