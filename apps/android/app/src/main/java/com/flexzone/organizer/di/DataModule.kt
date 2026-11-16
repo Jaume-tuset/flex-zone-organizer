@@ -15,6 +15,18 @@ import com.flexzone.organizer.data.sync.RoomSyncStatusRepository
 import com.flexzone.organizer.domain.repository.NetworkMonitor
 import com.flexzone.organizer.domain.repository.SettingsRepository
 import com.flexzone.organizer.domain.repository.SyncStatusRepository
+import com.flexzone.organizer.data.local.ChecklistDao
+import com.flexzone.organizer.data.local.SharedImageDao
+import com.flexzone.organizer.data.local.WorkScheduleDao
+import com.flexzone.organizer.data.repository.FileSharedImageRepository
+import com.flexzone.organizer.data.repository.RoomChecklistRepository
+import com.flexzone.organizer.data.repository.RoomScheduleRepository
+import com.flexzone.organizer.data.repository.UnavailableTextRecognizer
+import com.flexzone.organizer.domain.ocr.TextRecognizer
+import com.flexzone.organizer.domain.repository.ChecklistRepository
+import com.flexzone.organizer.domain.repository.ScheduleRepository
+import com.flexzone.organizer.domain.repository.SharedImageRepository
+import java.time.Clock
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -36,6 +48,20 @@ object StorageModule {
 
     @Provides
     fun provideOutboxDao(db: FzoDatabase): OutboxDao = db.outboxDao()
+
+    @Provides
+    fun provideWorkScheduleDao(db: FzoDatabase): WorkScheduleDao = db.workScheduleDao()
+
+    @Provides
+    fun provideChecklistDao(db: FzoDatabase): ChecklistDao = db.checklistDao()
+
+    @Provides
+    fun provideSharedImageDao(db: FzoDatabase): SharedImageDao = db.sharedImageDao()
+
+    /** Injected so tests can control "today" and timestamps. */
+    @Provides
+    @Singleton
+    fun provideClock(): Clock = Clock.systemDefaultZone()
 
     @Provides
     @Singleton
@@ -60,4 +86,20 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSyncStatusRepository(impl: RoomSyncStatusRepository): SyncStatusRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindScheduleRepository(impl: RoomScheduleRepository): ScheduleRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindChecklistRepository(impl: RoomChecklistRepository): ChecklistRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSharedImageRepository(impl: FileSharedImageRepository): SharedImageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTextRecognizer(impl: UnavailableTextRecognizer): TextRecognizer
 }

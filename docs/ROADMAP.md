@@ -2,8 +2,8 @@
 
 | Sprint | Scope | Status |
 |---|---|---|
-| 1 | Foundation: monorepo, Android + web shells, theme, Room, DataStore, connection status, OpenAPI, docs, tests | **In review** (see final report) |
-| 2 | Work schedules (manual entry + share-sheet image import, OCR architecture), editable/reorderable checklist | Not started |
+| 1 | Foundation: monorepo, Android + web shells, theme, Room, DataStore, connection status, OpenAPI, docs, tests | Done (except on-device run) |
+| 2 | Work schedules (manual entry + share-sheet image import, OCR architecture), editable/reorderable checklist | **In review**. Pending: ML Kit engine, on-device test of the share flow |
 | 3 | Yards, parking positions, vehicle assignment, access info (encrypted), configurable references, loading workflow | Not started |
 | 4 | Parcels and bags: OCR-assisted capture, manual correction, status, grouping/filtering | Not started |
 | 5 | Addresses, coordinates, zone grouping, map (MapLibre + OSM, licensing to be verified) | Not started |

@@ -86,13 +86,29 @@ class FzoDatabaseTest {
         assertEquals(SyncState.Idle, repo.syncState.first())
     }
 
-    /** Validates that the committed schema (app/schemas/.../1.json) matches the entities. */
+    /**
+     * Creates a v1 database (Sprint 1 schema), stores a row, migrates to the current
+     * version and validates against the committed schema JSON. Proves no data loss.
+     */
     @Test
-    fun exportedSchemaV1MatchesEntities() {
+    fun migratesFromV1ToCurrentKeepingData() {
         // Room 2.8's helper compares the configured name with the resolved path: use the full path.
         val name = ApplicationProvider.getApplicationContext<Context>()
             .getDatabasePath("migration-test.db").absolutePath
-        migrationHelper.createDatabase(name, 1).close()
-        migrationHelper.runMigrationsAndValidate(name, FzoDatabase.VERSION, true, *FzoMigrations.ALL)
+        migrationHelper.createDatabase(name, 1).use { v1 ->
+            v1.execSQL(
+                "INSERT INTO sync_outbox (id, entity_type, entity_id, operation, payload_json, base_version, " +
+                    "created_at, attempt_count, last_error_code, status) " +
+                    "VALUES ('keep-me', 't', 'e', 'UPSERT', NULL, NULL, 1, 0, NULL, 'PENDING')",
+            )
+        }
+        val migrated = migrationHelper.runMigrationsAndValidate(name, FzoDatabase.VERSION, true, *FzoMigrations.ALL)
+        migrated.query("SELECT id FROM sync_outbox").use { c ->
+            assertEquals(1, c.count)
+            c.moveToFirst()
+            assertEquals("keep-me", c.getString(0))
+        }
+        migrated.query("SELECT COUNT(*) FROM work_schedule").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        migrated.close()
     }
 }

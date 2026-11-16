@@ -47,5 +47,68 @@
     <string name="theme_dark">Oscuro</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_version">Versión %1$s</string>
+    <!-- Navigation (Sprint 2) -->
+    <string name="nav_schedule">Horario</string>
+    <string name="nav_checklist">Checklist</string>
+
+    <!-- Schedule -->
+    <string name="schedule_title">Horario de trabajo</string>
+    <string name="schedule_share_hint">Para importar una imagen de WhatsApp: ábrela, pulsa Compartir y elige Flex Zone Organizer.</string>
+    <string name="schedule_empty">Aún no hay horarios guardados.</string>
+    <string name="schedule_new">Nuevo horario</string>
+    <string name="schedule_edit">Editar horario</string>
+    <string name="field_date">Fecha (dd/mm/aaaa)</string>
+    <string name="field_start">Inicio (hh:mm)</string>
+    <string name="field_end">Fin (hh:mm)</string>
+    <string name="field_assignee">Persona asignada</string>
+    <string name="field_yard">Patio</string>
+    <string name="field_position">Posición / plaza</string>
+    <string name="field_notes">Notas</string>
+    <string name="labels_not_interpreted">Patio y posición se guardan tal cual los escribes; la app no interpreta códigos.</string>
+    <string name="error_date">Fecha no válida. Usa dd/mm/aaaa.</string>
+    <string name="error_time">Hora no válida. Usa hh:mm.</string>
+    <string name="error_end_before_start">La hora de fin es anterior a la de inicio.</string>
+    <string name="ocr_unavailable">Lectura automática (OCR) aún no disponible: copia los datos de la imagen a mano.</string>
+    <string name="ocr_review_hint">Revisa siempre los datos leídos antes de guardar.</string>
+    <string name="ocr_apply">Rellenar desde la imagen</string>
+    <string name="shared_image_cd">Imagen compartida</string>
+    <string name="share_import_error">No se pudo importar la imagen.</string>
+    <string name="share_import_unsupported">Formato no admitido. Usa JPG, PNG o WEBP.</string>
+    <string name="share_import_too_large">La imagen supera 20 MB.</string>
+
+    <!-- Checklist -->
+    <string name="checklist_title">Checklist de preparación</string>
+    <string name="checklist_edit">Editar</string>
+    <string name="checklist_empty">La checklist está vacía. Añade pasos o carga los sugeridos y adáptalos.</string>
+    <string name="checklist_add_suggested">Cargar pasos sugeridos</string>
+    <string name="checklist_progress">%1$d de %2$d completados hoy</string>
+    <string name="checklist_new_item">Nuevo paso</string>
+    <string-array name="checklist_suggested">
+        <item>Llegar al aparcamiento asignado</item>
+        <item>Recoger sobre / documentación</item>
+        <item>Localizar furgoneta y llaves</item>
+        <item>Enviar fotos del vehículo a la oficina (procedimiento de la empresa)</item>
+        <item>Revisar estado del vehículo</item>
+        <item>Revisar combustible</item>
+        <item>Leer código de acceso e identificar el patio</item>
+        <item>Localizar la posición asignada</item>
+        <item>Cargar bolsas</item>
+        <item>Cargar paquetes sueltos</item>
+        <item>Iniciar navegación a la primera entrega</item>
+    </string-array>
+
+    <!-- Common actions -->
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_add">Añadir</string>
+    <string name="action_move_up">Subir</string>
+    <string name="action_move_down">Bajar</string>
+
+    <!-- Dashboard (Sprint 2) -->
+    <string name="dashboard_next_shift">Próximo turno</string>
+    <string name="dashboard_no_shift">Sin horario guardado</string>
+    <string name="dashboard_checklist_today">Checklist de hoy: %1$d/%2$d</string>
+
     <string name="settings_storage_note">Los datos se guardan localmente en el dispositivo. No se envía información a ningún servidor.</string>
 </resources>

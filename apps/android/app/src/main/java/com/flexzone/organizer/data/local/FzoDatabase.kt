@@ -1,5 +1,6 @@
 package com.flexzone.organizer.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
@@ -8,24 +9,38 @@ import androidx.room.migration.Migration
  * Local source of truth. Schema JSON is exported to app/schemas/ and committed.
  *
  * Migration strategy: every version bump MUST add an explicit [Migration] to
- * [FzoMigrations.ALL] (or an AutoMigration) plus a MigrationTestHelper test.
+ * [FzoMigrations.ALL] or an [AutoMigration], plus a MigrationTestHelper test.
  * Destructive fallback is NOT enabled: losing a worker's local data is unacceptable.
+ *
+ * History:
+ *  v1 (Sprint 1): sync_outbox
+ *  v2 (Sprint 2): work_schedule, checklist_item, checklist_check, shared_image (AutoMigration: new tables only)
  */
 @Database(
-    entities = [OutboxEntity::class],
+    entities = [
+        OutboxEntity::class,
+        WorkScheduleEntity::class,
+        ChecklistItemEntity::class,
+        ChecklistCheckEntity::class,
+        SharedImageEntity::class,
+    ],
     version = FzoDatabase.VERSION,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class FzoDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
+    abstract fun workScheduleDao(): WorkScheduleDao
+    abstract fun checklistDao(): ChecklistDao
+    abstract fun sharedImageDao(): SharedImageDao
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val NAME = "fzo.db"
     }
 }
 
 object FzoMigrations {
-    /** Empty while the database is at version 1. */
+    /** Manual migrations. Empty: v1→v2 is an AutoMigration (additive tables only). */
     val ALL: Array<Migration> = emptyArray()
 }

@@ -16,6 +16,12 @@
 - Web: with `VITE_API_BASE_URL` empty, the API client makes no requests. The bearer token is passed through a callback and never logged.
 - R8 minification is enabled for release builds.
 
+## Controls implemented (Sprint 2)
+- Images enter **only** when the user explicitly shares them (`ACTION_SEND`). The app has no storage permission and does not read WhatsApp in any other way.
+- Shared images are copied to `filesDir/shared_images/`: private to the app, excluded from backups, never uploaded. They are limited to JPEG, PNG or WEBP and to 20 MB, and a failed copy is deleted.
+- Schedules store no access codes. Yard and position fields are free text and are never interpreted.
+- OCR, when integrated, will be **on-device** and only *suggest* values, which the user must confirm.
+
 ## Planned controls
 - **Access codes (Sprint 3):** encrypted at rest with an AES-GCM key held in the Android Keystore (non-exportable). They are never logged, never included in list APIs and never put into the outbox in clear text. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
 - **Images (Sprint 2):** received only through Android's share sheet (`ACTION_SEND`). They are stored in app-private storage, never uploaded automatically, and OCR runs on-device (ML Kit). The app does not read WhatsApp data in any other way.

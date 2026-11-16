@@ -9,6 +9,11 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import com.flexzone.organizer.ui.schedule.SCHEDULE_LIST_TAG
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -105,6 +110,36 @@ class MainActivityOfflineTest {
         assertEquals(ThemeMode.DARK, awaitIdleUntil { storedTheme().takeIf { it == ThemeMode.DARK } } ?: storedTheme())
         compose.waitForIdle()
         compose.onNodeWithText("Oscuro").assertIsSelected()
+    }
+
+    @Test
+    fun createScheduleManuallyAndSeeItInListAndDashboard() {
+        compose.onNodeWithText("Horario").performClick()
+        compose.onNodeWithText("Nuevo horario", useUnmergedTree = true).performClick()
+        awaitIdleUntil { compose.onAllNodesWithText("Fecha (dd/mm/aaaa)").fetchSemanticsNodes().firstOrNull() }
+        compose.onNodeWithText("Fecha (dd/mm/aaaa)").performTextReplacement("31/12/2099")
+        compose.onNodeWithText("Inicio (hh:mm)").performTextInput("07:30")
+        compose.onNodeWithText("Fin (hh:mm)").performTextInput("06:00")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        compose.onNodeWithText("La hora de fin es anterior a la de inicio.", useUnmergedTree = true).assertExists()
+
+        compose.onNodeWithText("Fin (hh:mm)").performScrollTo().performTextReplacement("15:00")
+        compose.onNodeWithText("Patio").performScrollTo().performTextInput("Norte A-B")
+        compose.onNodeWithText("Guardar").performScrollTo().performClick()
+        checkNotNull(awaitIdleUntil { compose.onAllNodesWithText("07:30 – 15:00").fetchSemanticsNodes().firstOrNull() })
+        compose.onNodeWithTag(SCHEDULE_LIST_TAG).assertExists()
+
+        compose.onNodeWithText("Inicio").performClick()
+        checkNotNull(awaitIdleUntil { compose.onAllNodesWithText("31/12/2099 · 07:30 – 15:00").fetchSemanticsNodes().firstOrNull() })
+    }
+
+    @Test
+    fun checklistLoadsSuggestedStepsAndTicksThem() {
+        compose.onNodeWithText("Checklist").performClick()
+        compose.onNodeWithText("Cargar pasos sugeridos").performClick()
+        checkNotNull(awaitIdleUntil { compose.onAllNodesWithText("0 de 11 completados hoy").fetchSemanticsNodes().firstOrNull() })
+        compose.onNodeWithText("Revisar combustible").performClick()
+        checkNotNull(awaitIdleUntil { compose.onAllNodesWithText("1 de 11 completados hoy").fetchSemanticsNodes().firstOrNull() })
     }
 
     private fun storedTheme(): ThemeMode = runBlocking { settingsRepository.settings.first().themeMode }

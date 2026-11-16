@@ -1,6 +1,24 @@
 # Database (Android, Room)
 
-File: `fzo.db` · Version: **1** · Exported schema: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/1.json` (committed).
+File: `fzo.db` · Version: **2** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1,2}.json` (committed).
+
+| Version | Sprint | Change | Migration |
+|---|---|---|---|
+| 1 | 1 | `sync_outbox` | — |
+| 2 | 2 | + `work_schedule`, `checklist_item`, `checklist_check`, `shared_image` | `AutoMigration(1→2)` (additive only), tested with data preserved |
+
+### `work_schedule` (v2)
+`id` TEXT PK (UUID) · `work_date` TEXT `yyyy-MM-dd` (indexed) · `start_time`/`end_time` TEXT `HH:mm` NULL · `assignee`, `yard_label`, `position_label`, `notes` TEXT NULL (free text, trimmed, blank → NULL, **never interpreted**) · `source_image_id` TEXT NULL · `version` INTEGER · `updated_at` INTEGER · `deleted_at` INTEGER NULL (tombstone).
+No access-code column: that arrives encrypted in Sprint 3.
+
+### `checklist_item` (v2)
+`id` TEXT PK · `title` TEXT · `position` INTEGER (dense 0..n-1, renumbered on move) · `enabled` INTEGER · `version` · `updated_at` · `deleted_at`.
+
+### `checklist_check` (v2)
+PK (`work_date`, `item_id`), FK `item_id` → `checklist_item.id` ON DELETE CASCADE · `checked_at`. A row means "ticked that day"; ticks are per day, so each working day starts clean.
+
+### `shared_image` (v2, local only — never synced)
+`id` TEXT PK (also the file name in `filesDir/shared_images/`) · `mime_type` (jpeg/png/webp) · `size_bytes` (≤ 20 MB) · `received_at`.
 
 ## Tables
 

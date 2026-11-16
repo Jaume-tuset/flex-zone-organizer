@@ -18,4 +18,14 @@
 
 **D-009 — Web stack versions.** React 19, React Router 7 (library mode), Vite 7, Tailwind CSS 4 (CSS-first config, `@tailwindcss/vite`), Vitest 3 + Testing Library with jsdom, TypeScript 5.9 strict.
 
+**D-011 — Sprint 2 entities do not enqueue outbox rows yet.** Enqueuing now would show "Sincronización pendiente" forever with no server behind it, and the payload format belongs to the Sprint 8 protocol. Every syncable row already carries `id`, `version`, `updated_at` and `deleted_at`, so pending changes can be backfilled into the outbox when sync is enabled.
+
+**D-012 — OCR behind an interface, ML Kit not yet added.** `TextRecognizer` plus a pure `ScheduleTextParser` (tested) make up the architecture. The engine (ML Kit Text Recognition v2, on-device, bundled model about 4 MB per script) will be added and tested on a real device. Until then the UI honestly says OCR is unavailable.
+
+**D-013 — No image library.** The schedule editor shows a single image, so `BitmapFactory` with downsampling (max 1600 px) is enough. Coil will be considered when galleries appear (Sprint 4).
+
+**D-014 — Text input for date and time.** Fields use dd/mm/aaaa and hh:mm with validation (end before start is rejected; overnight shifts are not expected). Material date and time pickers can be added later if field testing shows they are faster.
+
+**D-015 — Suggested checklist.** The "Cargar pasos sugeridos" button loads the steps the product owner described (prompt §4.2) as editable items. It never runs automatically.
+
 **D-010 — Routing engine not chosen.** GraphHopper, Valhalla and OSRM are to be evaluated in Sprint 6 on licensing, offline capability, hosting cost and Spanish OSM data quality. No claim of optimal routing will be made before a real engine has been implemented and tested.

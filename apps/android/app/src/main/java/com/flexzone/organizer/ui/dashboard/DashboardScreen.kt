@@ -30,7 +30,9 @@ import com.flexzone.organizer.R
 import com.flexzone.organizer.domain.model.ConnectionStatus
 import com.flexzone.organizer.domain.model.NetworkState
 import com.flexzone.organizer.domain.model.SyncState
+import com.flexzone.organizer.domain.model.InputFormats
 import com.flexzone.organizer.ui.components.StatusChip
+import com.flexzone.organizer.ui.schedule.timeRange
 
 const val DASHBOARD_SCREEN_TAG = "dashboard_screen"
 
@@ -38,8 +40,6 @@ const val DASHBOARD_SCREEN_TAG = "dashboard_screen"
 private data class PlannedModule(@StringRes val title: Int, @StringRes val description: Int, val sprint: Int)
 
 private val plannedModules = listOf(
-    PlannedModule(R.string.module_schedule, R.string.module_schedule_desc, 2),
-    PlannedModule(R.string.module_checklist, R.string.module_checklist_desc, 2),
     PlannedModule(R.string.module_warehouse, R.string.module_warehouse_desc, 3),
     PlannedModule(R.string.module_parcels, R.string.module_parcels_desc, 4),
     PlannedModule(R.string.module_zones, R.string.module_zones_desc, 5),
@@ -50,11 +50,12 @@ private val plannedModules = listOf(
 @Composable
 fun DashboardRoute(viewModel: DashboardViewModel = hiltViewModel()) {
     val status by viewModel.connectionStatus.collectAsStateWithLifecycle()
-    DashboardScreen(status = status)
+    val summary by viewModel.summary.collectAsStateWithLifecycle()
+    DashboardScreen(status = status, summary = summary)
 }
 
 @Composable
-fun DashboardScreen(status: ConnectionStatus?, modifier: Modifier = Modifier) {
+fun DashboardScreen(status: ConnectionStatus?, modifier: Modifier = Modifier, summary: TodaySummary? = null) {
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag(DASHBOARD_SCREEN_TAG),
         contentPadding = PaddingValues(16.dp),
@@ -72,6 +73,7 @@ fun DashboardScreen(status: ConnectionStatus?, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        item { TodayCard(summary) }
         item { StatusCard(status) }
         item {
             Text(
@@ -81,6 +83,35 @@ fun DashboardScreen(status: ConnectionStatus?, modifier: Modifier = Modifier) {
             )
         }
         items(plannedModules) { PlaceholderCard(it) }
+    }
+}
+
+@Composable
+private fun TodayCard(summary: TodaySummary?) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.dashboard_next_shift), style = MaterialTheme.typography.titleMedium)
+            val next = summary?.nextShift
+            if (next == null) {
+                Text(stringResource(R.string.dashboard_no_shift), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(
+                    listOf(InputFormats.format(next.workDate), next.timeRange()).filter { it.isNotEmpty() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                val labels = listOfNotNull(next.yardLabel, next.positionLabel).joinToString(" · ")
+                if (labels.isNotEmpty()) Text(labels, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (summary != null && summary.checklistTotal > 0) {
+                Text(
+                    stringResource(R.string.dashboard_checklist_today, summary.checklistDone, summary.checklistTotal),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 

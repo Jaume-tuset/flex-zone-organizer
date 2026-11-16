@@ -36,6 +36,15 @@ Data flow: `Room/DataStore/ConnectivityManager → repositories (Flow) → use c
 
 **Connection status** (`ConnectionStatus.indicator`), highest priority first: `SYNC_ERROR` (any FAILED outbox row) → `SYNC_PENDING` (any PENDING row) → `ONLINE` / `OFFLINE`. `ONLINE` means Android reports `INTERNET` **and** `VALIDATED` capabilities for the default network.
 
+## Sprint 2 additions (Android)
+- `domain/model/Schedule.kt`: `WorkSchedule`, `ChecklistItem`, `ChecklistEntry`, `SharedImage`; `InputFormats` (dd/MM/yyyy, HH:mm).
+- `domain/ocr`: `TextRecognizer` (engine contract) + `ScheduleTextParser` (pure, conservative: dates and time ranges only). Flow: image → recognizer → parser → **suggestions fill only empty fields** → user reviews → user saves. The bound recognizer is `UnavailableTextRecognizer` (`isAvailable = false`), so today the UI says OCR is not available and offers manual entry. ML Kit plugs in by replacing that binding.
+- `data/repository`: `RoomScheduleRepository`, `RoomChecklistRepository`, `FileSharedImageRepository` (copies shared content into private storage). `java.time.Clock` is injected so "today" is testable.
+- Share flow: `MainActivity` declares an `ACTION_SEND` filter for `image/jpeg|png|webp` (`singleTop`). `MainViewModel.importSharedImage` → `AppEvent.OpenScheduleForImage` → navigates to `schedule/edit?imageId=…`, which shows the image next to the form.
+- Navigation: Inicio · Horario (list + `schedule/edit?id=&imageId=`) · Checklist (today view / edit mode with rename, enable, up/down reorder, delete) · Ajustes.
+- Dashboard: the "Hoy" card shows the next real shift and today's checklist progress. Sprint 2 placeholders were removed.
+- New entities are **not** written to the outbox yet (DECISIONS D-011).
+
 ## Web (`apps/web`)
 - `ThemeProvider`: system/light/dark, persisted in `localStorage` (`fzo.themeMode`), toggles a `dark` class on `<html>`; native controls follow via `color-scheme`.
 - `AppShell`: sidebar (desktop) or top bar (narrow) built from React Router `NavLink`s; routes `/`, `/ajustes`, `*`.
