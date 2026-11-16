@@ -77,8 +77,10 @@ fun FzoApp(
                 navController.navigate(scheduleEditRoute(imageId = event.imageId)) { launchSingleTop = true }
             }
             is AppEvent.Message -> {
-                onEventHandled()
+                // Clear the event only AFTER the snackbar: clearing first changes the
+                // LaunchedEffect key, which cancels this coroutine and hides the message.
                 snackbar.showSnackbar(context.getString(event.text))
+                onEventHandled()
             }
             null -> Unit
         }

@@ -2,6 +2,7 @@ package com.flexzone.organizer.data.repository
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import com.flexzone.organizer.data.local.ChecklistCheckEntity
 import com.flexzone.organizer.data.local.ChecklistDao
 import com.flexzone.organizer.data.local.ChecklistItemEntity
@@ -171,11 +172,14 @@ class FileSharedImageRepository @Inject constructor(
             val now = clock.millis()
             dao.insert(SharedImageEntity(id, mime, total, now))
             ImageImportResult.Imported(SharedImage(id, mime, total, now))
-        } catch (_: IOException) {
+        } catch (e: IOException) {
             target.delete()
+            // Only the exception type is logged: never the URI, file name or content.
+            Log.w(TAG, "Image import failed: ${e.javaClass.simpleName}")
             ImageImportResult.ReadError
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
             target.delete()
+            Log.w(TAG, "Image import failed: ${e.javaClass.simpleName}")
             ImageImportResult.ReadError
         }
     }
@@ -186,6 +190,7 @@ class FileSharedImageRepository @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "FzoImageImport"
         const val DIR = "shared_images"
         const val MAX_BYTES = 20L * 1024 * 1024
         val SUPPORTED_TYPES = setOf("image/jpeg", "image/png", "image/webp")
