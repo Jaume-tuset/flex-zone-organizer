@@ -44,6 +44,8 @@ android {
         unitTests {
             // Robolectric needs merged Android resources/manifest on the JVM.
             isIncludeAndroidResources = true
+            // Opt-in screenshot rendering: ./gradlew testDebugUnitTest -Pfzo.screenshots=true --tests "*ScreenshotGenerator*"
+            all { it.systemProperty("fzo.screenshots", project.findProperty("fzo.screenshots") ?: "false") }
         }
     }
 

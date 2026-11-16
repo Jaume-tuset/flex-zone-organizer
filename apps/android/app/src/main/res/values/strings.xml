@@ -8,7 +8,7 @@
 
     <!-- Dashboard -->
     <string name="dashboard_title">Panel del día</string>
-    <string name="dashboard_subtitle">Base técnica (Sprint 1). Los módulos operativos aún no están implementados.</string>
+    <string name="dashboard_subtitle">Resumen de tu jornada. Los módulos marcados como «Próximamente» aún no están disponibles.</string>
     <string name="dashboard_status_title">Estado</string>
     <string name="dashboard_modules_title">Módulos</string>
     <string name="placeholder_badge">Próximamente · Sprint %1$d</string>
