@@ -70,7 +70,15 @@
     <string name="error_end_before_start">La hora de fin es anterior a la de inicio.</string>
     <string name="ocr_unavailable">Lectura automática (OCR) aún no disponible: copia los datos de la imagen a mano.</string>
     <string name="ocr_review_hint">Revisa siempre los datos leídos antes de guardar.</string>
-    <string name="ocr_apply">Rellenar desde la imagen</string>
+    <string name="ocr_apply">Volver a leer la imagen</string>
+    <string name="ocr_running">Leyendo la imagen en el dispositivo…</string>
+    <string name="ocr_failed">No se pudo leer la imagen. Introduce los datos a mano.</string>
+    <string name="ocr_nothing_found">No se encontraron fecha ni horas reconocibles. Revisa el texto detectado.</string>
+    <string name="ocr_detected_text">Texto detectado</string>
+    <plurals name="ocr_filled">
+        <item quantity="one">Se ha rellenado %d campo vacío.</item>
+        <item quantity="other">Se han rellenado %d campos vacíos.</item>
+    </plurals>
     <string name="shared_image_cd">Imagen compartida</string>
     <string name="share_import_error">No se pudo importar la imagen.</string>
     <string name="share_import_unsupported">Formato no admitido. Usa JPG, PNG o WEBP.</string>

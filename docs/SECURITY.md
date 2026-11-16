@@ -20,7 +20,7 @@
 - Images enter **only** when the user explicitly shares them (`ACTION_SEND`). The app has no storage permission and does not read WhatsApp in any other way.
 - Shared images are copied to `filesDir/shared_images/`: private to the app, excluded from backups, never uploaded. They are limited to JPEG, PNG or WEBP and to 20 MB, and a failed copy is deleted.
 - Schedules store no access codes. Yard and position fields are free text and are never interpreted.
-- OCR, when integrated, will be **on-device** and only *suggest* values, which the user must confirm.
+- OCR (ML Kit, bundled model) runs **on-device and offline**. It only fills empty fields, the user confirms before saving, and the recognized text is never logged.
 
 ## Planned controls
 - **Access codes (Sprint 3):** encrypted at rest with an AES-GCM key held in the Android Keystore (non-exportable). They are never logged, never included in list APIs and never put into the outbox in clear text. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).

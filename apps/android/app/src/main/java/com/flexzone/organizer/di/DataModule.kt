@@ -21,7 +21,7 @@ import com.flexzone.organizer.data.local.WorkScheduleDao
 import com.flexzone.organizer.data.repository.FileSharedImageRepository
 import com.flexzone.organizer.data.repository.RoomChecklistRepository
 import com.flexzone.organizer.data.repository.RoomScheduleRepository
-import com.flexzone.organizer.data.repository.UnavailableTextRecognizer
+import com.flexzone.organizer.data.ocr.MlKitTextRecognizer
 import com.flexzone.organizer.domain.ocr.TextRecognizer
 import com.flexzone.organizer.domain.repository.ChecklistRepository
 import com.flexzone.organizer.domain.repository.ScheduleRepository
@@ -101,5 +101,5 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindTextRecognizer(impl: UnavailableTextRecognizer): TextRecognizer
+    abstract fun bindTextRecognizer(impl: MlKitTextRecognizer): TextRecognizer
 }

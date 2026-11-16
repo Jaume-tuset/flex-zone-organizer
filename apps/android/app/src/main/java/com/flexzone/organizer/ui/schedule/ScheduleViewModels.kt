@@ -53,8 +53,17 @@ data class ScheduleEditState(
     val errors: Set<FormError> = emptySet(),
     val imageId: String? = null,
     val ocrAvailable: Boolean = false,
+    val ocr: OcrStatus = OcrStatus.Idle,
     val saved: Boolean = false,
 )
+
+sealed interface OcrStatus {
+    data object Idle : OcrStatus
+    data object Running : OcrStatus
+    /** [filledFields] = how many empty fields received a suggestion. [text] is shown, never logged. */
+    data class Done(val filledFields: Int, val text: String) : OcrStatus
+    data object Failed : OcrStatus
+}
 
 @HiltViewModel
 class ScheduleEditViewModel @Inject constructor(
@@ -92,16 +101,22 @@ class ScheduleEditViewModel @Inject constructor(
                     ocrAvailable = recognizer.isAvailable,
                 )
             } else {
-                // Default to tomorrow: schedules usually arrive the evening before.
+                // Without an image, default to tomorrow (schedules arrive the evening before).
+                // With an image, leave the date empty so OCR can propose it first.
                 ScheduleEditState(
                     loaded = true,
-                    form = ScheduleForm(date = InputFormats.format(LocalDate.now(clock).plusDays(1))),
+                    form = ScheduleForm(date = if (sharedImage == null) defaultDate() else ""),
                     imageId = sharedImage,
                     ocrAvailable = recognizer.isAvailable,
                 )
             }
+            if (existing == null && sharedImage != null) applyOcr()
         }
     }
+
+    private fun defaultDate() = InputFormats.format(LocalDate.now(clock).plusDays(1))
+
+    private fun ScheduleForm.withDefaultDate() = if (date.isBlank()) copy(date = defaultDate()) else this
 
     fun imageFile(imageId: String): File = images.fileFor(imageId)
 
@@ -112,15 +127,25 @@ class ScheduleEditViewModel @Inject constructor(
     fun applyOcr() {
         val imageId = _state.value.imageId ?: return
         if (!recognizer.isAvailable) return
+        if (_state.value.ocr == OcrStatus.Running) return
+        _state.update { it.copy(ocr = OcrStatus.Running) }
         viewModelScope.launch {
-            val text = runCatching { recognizer.recognize(imageId) }.getOrNull() ?: return@launch
+            val text = runCatching { recognizer.recognize(imageId) }.getOrNull()
+            if (text == null) {
+                _state.update { it.copy(ocr = OcrStatus.Failed, form = it.form.withDefaultDate()) }
+                return@launch
+            }
             val s = ScheduleTextParser.parse(text.fullText, LocalDate.now(clock))
-            update { f ->
-                f.copy(
-                    date = if (f.date.isBlank() && s.date != null) InputFormats.format(s.date) else f.date,
-                    start = f.start.ifBlank { InputFormats.format(s.startTime) },
-                    end = f.end.ifBlank { InputFormats.format(s.endTime) },
-                )
+            val before = _state.value.form
+            val after = before.copy(
+                date = if (before.date.isBlank() && s.date != null) InputFormats.format(s.date) else before.date,
+                start = before.start.ifBlank { InputFormats.format(s.startTime) },
+                end = before.end.ifBlank { InputFormats.format(s.endTime) },
+            )
+            val filled = listOf(before.date to after.date, before.start to after.start, before.end to after.end)
+                .count { (b, a) -> b != a }
+            _state.update {
+                it.copy(form = after.withDefaultDate(), errors = emptySet(), ocr = OcrStatus.Done(filled, text.fullText))
             }
         }
     }

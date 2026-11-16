@@ -192,12 +192,5 @@ class FileSharedImageRepository @Inject constructor(
     }
 }
 
-/** Placeholder until ML Kit is integrated: honestly reports that OCR is unavailable. */
-class UnavailableTextRecognizer @Inject constructor() : com.flexzone.organizer.domain.ocr.TextRecognizer {
-    override val isAvailable: Boolean = false
-    override suspend fun recognize(imageId: String): com.flexzone.organizer.domain.ocr.OcrText =
-        throw UnsupportedOperationException("OCR no disponible todavía")
-}
-
 /** Convenience for tests and callers that need the current list once. */
 suspend fun ChecklistRepository.currentItems(): List<ChecklistItem> = observeItems().first()

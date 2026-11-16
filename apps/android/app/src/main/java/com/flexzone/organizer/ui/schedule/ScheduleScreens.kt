@@ -21,6 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -166,12 +170,7 @@ fun ScheduleEditScreen(
         )
         if (imageFile != null) {
             SharedImagePreview(imageFile)
-            Text(
-                stringResource(if (state.ocrAvailable) R.string.ocr_review_hint else R.string.ocr_unavailable),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (state.ocrAvailable) OutlinedButton(onClick = onApplyOcr) { Text(stringResource(R.string.ocr_apply)) }
+            OcrPanel(state, onApplyOcr)
         }
         Field(stringResource(R.string.field_date), f.date, FormError.DATE in state.errors, R.string.error_date, KeyboardType.Number) {
             v -> onChange { it.copy(date = v) }
@@ -208,6 +207,42 @@ fun ScheduleEditScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OcrPanel(state: ScheduleEditState, onApplyOcr: () -> Unit) {
+    if (!state.ocrAvailable) {
+        Text(stringResource(R.string.ocr_unavailable), style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when (val ocr = state.ocr) {
+        OcrStatus.Running -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.ocr_running), style = MaterialTheme.typography.bodyMedium)
+        }
+        OcrStatus.Failed -> Text(stringResource(R.string.ocr_failed), color = MaterialTheme.colorScheme.error)
+        is OcrStatus.Done -> {
+            Text(
+                if (ocr.filledFields > 0) pluralStringResource(R.plurals.ocr_filled, ocr.filledFields, ocr.filledFields)
+                else stringResource(R.string.ocr_nothing_found),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (ocr.text.isNotBlank()) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(stringResource(R.string.ocr_detected_text), style = MaterialTheme.typography.labelLarge)
+                        SelectionContainer { Text(ocr.text, style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+            }
+        }
+        OcrStatus.Idle -> Unit
+    }
+    Text(stringResource(R.string.ocr_review_hint), style = MaterialTheme.typography.bodySmall, color = muted)
+    if (state.ocr != OcrStatus.Running) {
+        OutlinedButton(onClick = onApplyOcr) { Text(stringResource(R.string.ocr_apply)) }
     }
 }
 

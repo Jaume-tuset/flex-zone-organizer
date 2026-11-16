@@ -20,7 +20,9 @@
 
 **D-011 — Sprint 2 entities do not enqueue outbox rows yet.** Enqueuing now would show "Sincronización pendiente" forever with no server behind it, and the payload format belongs to the Sprint 8 protocol. Every syncable row already carries `id`, `version`, `updated_at` and `deleted_at`, so pending changes can be backfilled into the outbox when sync is enabled.
 
-**D-012 — OCR behind an interface, ML Kit not yet added.** `TextRecognizer` plus a pure `ScheduleTextParser` (tested) make up the architecture. The engine (ML Kit Text Recognition v2, on-device, bundled model about 4 MB per script) will be added and tested on a real device. Until then the UI honestly says OCR is unavailable.
+**D-012 — OCR: ML Kit Text Recognition v2, bundled Latin model (`com.google.mlkit:text-recognition:16.0.1`).** The bundled model was chosen over the Play Services variant because it works fully offline from the first launch, with no model download and no Play Services dependency. It runs on-device only; recognized text is shown to the user and never logged. `MlKitTextRecognizer` implements the `TextRecognizer` interface; the ML Kit client is created lazily.
+Cost: the debug APK grew from 12.6 MB to 56.8 MB, because the native libraries for 4 ABIs are included. **Release must ship as an Android App Bundle (AAB)**, so each phone downloads only its own ABI (expected increase of a few MB per device; to be measured in Sprint 9). Alternatively, use `abiFilters "arm64-v8a"` for direct-install builds.
+Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is tested with a fake recognizer; **the real engine still has to be tested on a device.**
 
 **D-013 — No image library.** The schedule editor shows a single image, so `BitmapFactory` with downsampling (max 1600 px) is enough. Coil will be considered when galleries appear (Sprint 4).
 
