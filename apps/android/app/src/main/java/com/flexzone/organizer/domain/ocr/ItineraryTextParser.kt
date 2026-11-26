@@ -25,7 +25,8 @@ data class StopSuggestion(
  */
 object ItineraryTextParser {
 
-    private val bagLine = Regex("""^#\s*(.+)$""")
+    // The map-pin number ("2") often lands on the same OCR row as "# A52-3Z": allow a short prefix.
+    private val bagLine = Regex("""^(?:\S{1,3}\s+)?#\s*(.+)$""")
     private val packages = Regex("""(\d+)\s+paquetes?""", RegexOption.IGNORE_CASE)
     // Lines that are UI labels, never part of an address.
     private val noise = Regex(

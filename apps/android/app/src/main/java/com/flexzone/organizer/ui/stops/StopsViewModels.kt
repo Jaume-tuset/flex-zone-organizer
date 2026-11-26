@@ -45,7 +45,7 @@ sealed interface PlanState {
 sealed interface ImportState {
     data object Idle : ImportState
     data object Reading : ImportState
-    data class Review(val items: List<StopSuggestion>) : ImportState
+    data class Review(val items: List<StopSuggestion>, val rawText: String = "") : ImportState
     data object NothingFound : ImportState
     data object Failed : ImportState
 }
@@ -71,17 +71,18 @@ class StopsViewModel @Inject constructor(
         if (uris.isEmpty()) return
         _import.value = ImportState.Reading
         viewModelScope.launch {
-            val pages = uris.mapNotNull { uri ->
+            val texts = uris.mapNotNull { uri ->
                 val imported = images.import(uri, null) as? ImageImportResult.Imported ?: return@mapNotNull null
                 val text = runCatching { recognizer.recognize(imported.image.id) }.getOrNull()
                 images.delete(imported.image.id)
-                text?.let { ItineraryTextParser.parse(it.fullText) }
+                text?.fullText
             }
+            val pages = texts.map { ItineraryTextParser.parse(it) }
             val items = ItineraryTextParser.merge(pages)
             _import.value = when {
                 pages.isEmpty() -> ImportState.Failed
                 items.isEmpty() -> ImportState.NothingFound
-                else -> ImportState.Review(items)
+                else -> ImportState.Review(items, texts.joinToString("\n— — —\n"))
             }
         }
     }
@@ -115,7 +116,7 @@ class StopsViewModel @Inject constructor(
 
     fun updateSuggestion(index: Int, s: StopSuggestion) {
         val cur = _import.value as? ImportState.Review ?: return
-        _import.value = ImportState.Review(cur.items.toMutableList().also { it[index] = s })
+        _import.value = cur.copy(items = cur.items.toMutableList().also { it[index] = s })
     }
 
     fun confirmImport() {

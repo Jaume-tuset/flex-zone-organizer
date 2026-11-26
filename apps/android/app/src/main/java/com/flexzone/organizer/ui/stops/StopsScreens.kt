@@ -140,7 +140,12 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
         item {
             when (val st = import) {
                 ImportState.Reading -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(Modifier.heightIn(max = 20.dp)); Text(stringResource(R.string.ocr_running)) }
-                is ImportState.Review -> ImportReview(st.items, viewModel::updateSuggestion, viewModel::confirmImport, viewModel::cancelImport)
+                is ImportState.Review -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ImportReview(st.items, viewModel::updateSuggestion, viewModel::confirmImport, viewModel::cancelImport)
+                    var showRaw by rememberSaveable { mutableStateOf(false) }
+                    TextButton(onClick = { showRaw = !showRaw }) { Text(stringResource(R.string.ocr_detected_text)) }
+                    if (showRaw) Text(st.rawText, style = MaterialTheme.typography.bodySmall)
+                }
                 ImportState.NothingFound -> ImportMessage(R.string.stops_import_nothing, viewModel::cancelImport)
                 ImportState.Failed -> ImportMessage(R.string.stops_import_failed, viewModel::cancelImport)
                 ImportState.Idle -> Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {

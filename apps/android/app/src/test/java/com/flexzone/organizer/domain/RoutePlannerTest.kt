@@ -63,6 +63,19 @@ class RoutePlannerTest {
     }
 
     @Test
+    fun `a big day (300 stops) plans quickly and keeps every stop`() {
+        val rnd = java.util.Random(7)
+        val many = (0 until 300).map { stop("Calle ${it % 60} ${it + 1}", 39.44 + rnd.nextDouble() * 0.06, -0.40 + rnd.nextDouble() * 0.06) }
+        val t0 = System.nanoTime()
+        val plan = RoutePlanner.plan(many)
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        assertEquals(300, plan.order.size)
+        assertEquals(many.toSet(), plan.order.toSet())
+        assertTrue("planning took ${ms}ms", ms < 2_000)
+        assertTrue(plan.parkings.size < 300) // nearby stops really get grouped
+    }
+
+    @Test
     fun `2-opt never makes driving longer than nearest neighbour alone`() {
         val pts = listOf(0.0, 0.02, 0.01, 0.03, 0.005).map { stop("Calle X $it", 39.47 + it, -0.376) }
         val plan = RoutePlanner.plan(pts)
@@ -95,6 +108,28 @@ class ItineraryParserNoticesTest {
         assertTrue(b.businessHours)
         assertEquals("Entregar en panadería", b.instruction)
         assertEquals(null, b.recipient)
+    }
+
+    /** Real case from the user's photo: pin numbers share the OCR row with the bag codes. */
+    @Test
+    fun `pin number on the same row does not hide the next stop`() {
+        val text = """
+            1 # A52-2B
+            Avenida Ejemplo 1 Torre 2, puert…
+            València
+            Entrega 1 paquete
+            Entrega
+            2 # A52-3Z
+            Avenida Ejemplo 1 Torre 2, puert…
+            València
+            Entrega 1 paquete
+            Entrega con contraseña de un sol..
+        """.trimIndent()
+        val (first, second) = ItineraryTextParser.parse(text)
+        assertEquals("A52-2B", first.bagCodes)
+        assertFalse(first.needsPassword)
+        assertEquals("A52-3Z", second.bagCodes)
+        assertTrue(second.needsPassword)
     }
 
     @Test
