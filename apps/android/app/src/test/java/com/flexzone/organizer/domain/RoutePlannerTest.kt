@@ -1,0 +1,106 @@
+package com.flexzone.organizer.domain
+
+import com.flexzone.organizer.domain.model.DeliveryStop
+import com.flexzone.organizer.domain.model.StopStatus
+import com.flexzone.organizer.domain.ocr.ItineraryTextParser
+import com.flexzone.organizer.domain.route.RoutePlanner
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RoutePlannerTest {
+
+    private val day = LocalDate.of(2026, 11, 26)
+    private var seq = 0
+
+    // ~0.001° lat ≈ 111 m. Two blocks ~2 km apart.
+    private fun stop(address: String, lat: Double?, lng: Double?, bags: String? = null, urgent: Boolean = false, hub: Boolean = false, pk: Int = 1) =
+        DeliveryStop("s${++seq}", day, seq, address, bags, pk, false, urgent, false, hub = hub, lat = lat, lng = lng)
+
+    @Test
+    fun `nearby stops share one parking spot and its bags are listed`() {
+        val a = stop("Calle Mayor 2", 39.4700, -0.3760, "A1")
+        val b = stop("Calle Mayor 10", 39.4705, -0.3760, "A2")
+        val c = stop("Calle Mayor 10", 39.4705, -0.3760, "A2") // joint order, same address
+        val far = stop("Avenida Lejos 5", 39.4880, -0.3760, "B1")
+        val plan = RoutePlanner.plan(listOf(a, b, c, far))
+        assertEquals(2, plan.parkings.size)
+        val first = plan.parkings.first { a in it.stops }
+        assertEquals(setOf(a, b, c), first.stops.toSet())
+        assertEquals(listOf("A1", "A2"), first.bags)
+        assertEquals(3, first.packages)
+        assertEquals(listOf(2, 10, 10), first.stops.map { Regex("""\d+""").find(it.address)!!.value.toInt() }) // street in number order
+    }
+
+    @Test
+    fun `urgent parking comes first, then HUB, regardless of distance`() {
+        val near = stop("Calle A 1", 39.4700, -0.3760)
+        val hub = stop("Calle B 1", 39.4750, -0.3760, hub = true)
+        val urgent = stop("Calle C 1", 39.4900, -0.3760, urgent = true)
+        val order = RoutePlanner.plan(listOf(near, hub, urgent)).order
+        assertEquals(listOf(urgent, hub, near), order)
+    }
+
+    @Test
+    fun `done and unlocated stops are handled honestly`() {
+        val done = stop("Calle A 1", 39.47, -0.376).copy(status = StopStatus.DELIVERED)
+        val unknown = stop("Sin ubicar 9", null, null)
+        val ok = stop("Calle B 2", 39.48, -0.376)
+        val plan = RoutePlanner.plan(listOf(done, unknown, ok))
+        assertEquals(listOf(ok), plan.order)
+        assertEquals(listOf(unknown), plan.withoutLocation)
+    }
+
+    @Test
+    fun `flags plans over six hours`() {
+        val many = (0 until 120).map { stop("Calle $it 1", 39.40 + it * 0.003, -0.376, pk = 2) }
+        val plan = RoutePlanner.plan(many)
+        assertTrue(plan.minutes > 360)
+        assertTrue(plan.overLimit)
+        assertFalse(RoutePlanner.plan(many.take(5)).overLimit)
+    }
+
+    @Test
+    fun `2-opt never makes driving longer than nearest neighbour alone`() {
+        val pts = listOf(0.0, 0.02, 0.01, 0.03, 0.005).map { stop("Calle X $it", 39.47 + it, -0.376) }
+        val plan = RoutePlanner.plan(pts)
+        val lats = plan.order.map { it.lat!! }
+        assertEquals(lats.sorted(), lats) // collinear points: optimal path is monotonic
+    }
+}
+
+class ItineraryParserNoticesTest {
+    @Test
+    fun `reads hub, business hours, instruction and recipient`() {
+        val text = """
+            # H1-1A
+            Calle Ejemplo 3
+            carlos ejemplo prueba
+            Valencia
+            HUB
+            Entrega 4 paquetes
+            # L2-2B
+            Avenida Prueba 7
+            Valencia
+            Local con horario 09:00 - 14:00
+            Entregar en panadería
+            Entrega 1 paquete
+        """.trimIndent()
+        val (a, b) = ItineraryTextParser.parse(text)
+        assertTrue(a.hub)
+        assertEquals("carlos ejemplo prueba", a.recipient)
+        assertEquals("Calle Ejemplo 3, Valencia", a.address)
+        assertTrue(b.businessHours)
+        assertEquals("Entregar en panadería", b.instruction)
+        assertEquals(null, b.recipient)
+    }
+
+    @Test
+    fun `overlapping screenshots are merged without duplicates`() {
+        val p1 = ItineraryTextParser.parse("# A1\nCalle A 1\n# A2\nCalle B 2")
+        val p2 = ItineraryTextParser.parse("# A2\nCalle B 2\n# A3\nCalle C 3")
+        assertEquals(listOf("A1", "A2", "A3"), ItineraryTextParser.merge(listOf(p1, p2)).map { it.bagCodes })
+    }
+}

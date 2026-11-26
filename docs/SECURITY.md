@@ -40,6 +40,10 @@
 - The notes screen sets `FLAG_SECURE` (screenshots/recents blank; verified on the emulator); "Copiar" marks the clip sensitive on Android 13+.
 - Delete is a hard delete (no tombstone); notes are local only and excluded from backups.
 
+## Controls implemented (Sprint 7)
+- Recipient names extracted by OCR stay on the device and are set to NULL for any day before today on every Paradas visit.
+- "Calcular recorrido" geocodes pending addresses with the system Geocoder (Google backend): addresses are sent to Google only when the user taps it. Coordinates are cached per stop and cleared if the address changes.
+
 ## Planned controls
 - **Access codes in sync (Sprint 8):** never included in list APIs or put into the outbox in clear text; the transport design is still to be decided. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
 - **Images (Sprint 2):** received only through Android's share sheet (`ACTION_SEND`). They are stored in app-private storage, never uploaded automatically, and OCR runs on-device (ML Kit). The app does not read WhatsApp data in any other way.

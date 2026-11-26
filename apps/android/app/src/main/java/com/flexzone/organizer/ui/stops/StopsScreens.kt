@@ -27,6 +27,9 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import com.flexzone.organizer.domain.model.StopStatus
+import com.flexzone.organizer.domain.model.addressKey
+import com.flexzone.organizer.domain.model.streetOf
+import com.flexzone.organizer.domain.route.RoutePlanner
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -72,14 +75,21 @@ import kotlinx.coroutines.withContext
 
 const val STOPS_TAG = "stops_screen"
 
-/** The three notices the user asked for, as high-contrast badges. */
+/** Notices as high-contrast badges, in the user's priority order. */
 @Composable
-fun NoticeBadges(mass: Boolean, urgent: Boolean, password: Boolean) {
-    if (!mass && !urgent && !password) return
+fun NoticeBadges(
+    mass: Boolean, urgent: Boolean, password: Boolean,
+    hub: Boolean = false, business: Boolean = false, instruction: String? = null, joint: Int = 0,
+) {
+    if (!mass && !urgent && !password && !hub && !business && instruction == null && joint < 2) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (urgent) Badge(stringResource(R.string.notice_urgent), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
-        if (password) Badge(stringResource(R.string.notice_password), Color(0xFF6A1B9A), Color.White)
+        if (hub) Badge(stringResource(R.string.notice_hub), Color(0xFF00695C), Color.White)
         if (mass) Badge(stringResource(R.string.notice_mass), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+        if (urgent) Badge(stringResource(R.string.notice_urgent), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+        if (business) Badge(stringResource(R.string.notice_business), Color(0xFF8A5100), Color.White)
+        if (password) Badge(stringResource(R.string.notice_password), Color(0xFF6A1B9A), Color.White)
+        if (joint >= 2) Badge(stringResource(R.string.notice_joint, joint), Color(0xFF37474F), Color.White)
+        instruction?.let { Badge(it.uppercase(), Color(0xFF4E342E), Color.White) }
     }
 }
 
@@ -105,7 +115,9 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
             dismissButton = { TextButton(onClick = { confirmNotDelivered = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(viewModel::importScreenshot) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris -> viewModel.importScreenshots(uris) }
+    val plan by viewModel.plan.collectAsStateWithLifecycle()
+    var byStreet by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var manual by rememberSaveable { mutableStateOf("") }
@@ -139,9 +151,29 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
         if (stops != null && stops!!.isEmpty() && import == ImportState.Idle) {
             item { Text(stringResource(R.string.stops_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        itemsIndexed(stops.orEmpty(), key = { _, s -> s.id }) { _, s ->
+        if (!stops.isNullOrEmpty()) item {
+            when (val p = plan) {
+                PlanState.Idle -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { viewModel.planRoute(context) }) { Text(stringResource(R.string.route_plan)) }
+                    FilterChip(byStreet, { byStreet = !byStreet }, { Text(stringResource(R.string.group_by_street)) })
+                }
+                PlanState.Locating -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(Modifier.heightIn(max = 20.dp)); Text(stringResource(R.string.route_locating)) }
+                is PlanState.Ready -> RoutePlanCard(p.plan, onGoPark = { a -> context.startOr(navigateIntent(a), mapSearchIntent(a)) }, onApply = viewModel::applyPlan, onClose = viewModel::closePlan)
+            }
+        }
+        // Joint orders: several stops at the same address, or for the same recipient.
+        val all = stops.orEmpty()
+        val jointBy: (DeliveryStop) -> Int = { s ->
+            maxOf(all.count { addressKey(it.address) == addressKey(s.address) }, s.recipient?.let { r -> all.count { it.recipient.equals(r, true) } } ?: 0)
+        }
+        val shown = if (byStreet) all.sortedWith(compareBy({ streetOf(it.address) }, { Regex("""\d+""").find(it.address)?.value?.toIntOrNull() ?: Int.MAX_VALUE })) else all
+        itemsIndexed(shown, key = { _, s -> s.id }) { i, s ->
+            if (byStreet && (i == 0 || streetOf(shown[i - 1].address) != streetOf(s.address))) {
+                Text(streetOf(s.address).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+            }
             StopCard(
                 s,
+                joint = jointBy(s),
                 onOpen = { onOpen(s.id) },
                 onGo = { context.startOr(navigateIntent(s.address), mapSearchIntent(s.address)) },
                 onStreetView = { scope.launch { context.startOr(streetViewIntent(context, s.address) ?: mapSearchIntent(s.address), mapSearchIntent(s.address)) } },
@@ -161,14 +193,16 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
 
 @Composable
 private fun StopCard(
-    s: DeliveryStop, onOpen: () -> Unit, onGo: () -> Unit, onStreetView: () -> Unit,
+    s: DeliveryStop, joint: Int, onOpen: () -> Unit, onGo: () -> Unit, onStreetView: () -> Unit,
     onDelivered: () -> Unit, onNotDelivered: () -> Unit, onUndo: () -> Unit,
 ) {
     val done = s.status != StopStatus.PENDING
     Card(Modifier.fillMaxWidth().alpha(if (done) 0.6f else 1f).clickable(onClick = onOpen), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${s.sequence}. ${s.address}", style = MaterialTheme.typography.titleMedium)
-            val meta = listOfNotNull(s.bagCodes?.let { "# $it" }, s.packageCount?.let { stringResourceCount(it) }).joinToString(" · ")
+            s.recipient?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            val bag = s.bagCodes?.let { "# $it" } ?: stringResource(R.string.no_bag)
+            val meta = listOfNotNull(bag, s.packageCount?.let { stringResourceCount(it) }).joinToString(" · ")
             if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (done) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -182,7 +216,7 @@ private fun StopCard(
                 }
                 return@Column
             }
-            NoticeBadges(s.massDelivery, s.urgent, s.needsPassword)
+            NoticeBadges(s.massDelivery, s.urgent, s.needsPassword, s.hub, s.businessHours, s.instruction, joint)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onGo) { Text(stringResource(R.string.action_go)) }
                 OutlinedButton(onClick = onStreetView) { Text(stringResource(R.string.action_street_view)) }
@@ -210,6 +244,8 @@ private fun ImportReview(items: List<StopSuggestion>, onEdit: (Int, StopSuggesti
             Text(stringResource(R.string.stops_import_review, items.size), style = MaterialTheme.typography.titleSmall)
             items.forEachIndexed { i, s ->
                 OutlinedTextField(s.address, { onEdit(i, s.copy(address = it)) }, label = { Text("# ${s.bagCodes.orEmpty()}") }, modifier = Modifier.fillMaxWidth())
+                NoticeBadges(false, false, false, s.hub, s.businessHours, s.instruction)
+                s.recipient?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 NoticeToggles(s.massDelivery, s.urgent, s.needsPassword) { m, u, p -> onEdit(i, s.copy(massDelivery = m, urgent = u, needsPassword = p)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,7 +283,8 @@ fun StopDetailRoute(onDone: () -> Unit, viewModel: StopDetailViewModel = hiltVie
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.stop_detail_title, s.sequence), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        NoticeBadges(s.massDelivery, s.urgent, s.needsPassword)
+        NoticeBadges(s.massDelivery, s.urgent, s.needsPassword, s.hub, s.businessHours, s.instruction)
+        s.recipient?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { context.startOr(navigateIntent(s.address), mapSearchIntent(s.address)) }) { Text(stringResource(R.string.action_go)) }
             OutlinedButton(onClick = { scope.launch { context.startOr(streetViewIntent(context, s.address) ?: mapSearchIntent(s.address), mapSearchIntent(s.address)) } }) {
@@ -291,4 +328,31 @@ private fun PhotoPreview(file: File) {
         }
     }
     bmp?.let { Image(it, stringResource(R.string.place_photo_title), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp)) }
+}
+
+
+/** Park-and-walk plan: where to park, which bags to take, walking order, totals vs the 6 h limit. */
+@Composable
+private fun RoutePlanCard(plan: RoutePlanner.Plan, onGoPark: (String) -> Unit, onApply: () -> Unit, onClose: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = if (plan.overLimit) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val h = (plan.minutes / 60).toInt()
+            val m = (plan.minutes % 60).toInt()
+            Text(stringResource(R.string.route_summary, h, m, plan.parkings.size, plan.driveKm, plan.walkKm), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(if (plan.overLimit) R.string.route_over_limit else R.string.route_estimate_note), style = MaterialTheme.typography.bodySmall)
+            if (plan.withoutLocation.isNotEmpty()) Text(stringResource(R.string.route_unlocated, plan.withoutLocation.size), color = MaterialTheme.colorScheme.error)
+            plan.parkings.forEachIndexed { i, p ->
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text(stringResource(R.string.route_parking, i + 1, p.parkAt.address), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.route_bags, p.bags.ifEmpty { listOf(stringResource(R.string.no_bag)) }.joinToString(", "), p.packages), style = MaterialTheme.typography.bodyMedium)
+                    p.stops.forEach { s -> Text("· ${s.address}", style = MaterialTheme.typography.bodySmall) }
+                    TextButton(onClick = { onGoPark(p.parkAt.address) }) { Text(stringResource(R.string.route_go_park)) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onApply) { Text(stringResource(R.string.route_apply)) }
+                TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) }
+            }
+        }
+    }
 }

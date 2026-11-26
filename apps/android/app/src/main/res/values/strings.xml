@@ -184,6 +184,23 @@
     <string name="secure_note_error">No se pudo descifrar esta nota.</string>
     <string name="action_copy">Copiar</string>
 
+    <!-- Sprint 7: notices, grouping, park-and-walk route -->
+    <string name="notice_hub">HUB</string>
+    <string name="notice_business">LOCAL CON HORARIO</string>
+    <string name="notice_joint">CONJUNTO ×%1$d</string>
+    <string name="no_bag">Sin saca (suelto)</string>
+    <string name="group_by_street">Agrupar por calle</string>
+    <string name="route_plan">Calcular recorrido</string>
+    <string name="route_locating">Ubicando direcciones…</string>
+    <string name="route_summary">≈ %1$dh %2$02dmin · %3$d aparcamientos · %4$.1f km en furgoneta · %5$.1f km a pie</string>
+    <string name="route_estimate_note">Estimación aproximada (sin tráfico real). Orden: urgentes, HUB, masivas y resto; aparcas una vez por zona y repartes a pie.</string>
+    <string name="route_over_limit">⚠ La estimación supera las 6 horas. Revisa el orden o avisa a tu responsable.</string>
+    <string name="route_unlocated">%1$d paradas sin ubicar: revisa su dirección (quedan al final).</string>
+    <string name="route_parking">Aparcamiento %1$d: %2$s</string>
+    <string name="route_bags">Coge: %1$s · %2$d paquetes</string>
+    <string name="route_go_park">Ir a aparcar</string>
+    <string name="route_apply">Aplicar este orden</string>
+
     <!-- Common actions -->
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>

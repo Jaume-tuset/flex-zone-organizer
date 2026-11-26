@@ -163,6 +163,24 @@ class Sprint2RepositoryTest {
     }
 
     @Test
+    fun recipientNamesAreErasedAfterTheirDayAndOrderCanBeApplied() = runTest {
+        val repo = StopsRepository(db.stopsDao(), clock)
+        repo.addAll(today.minusDays(1), listOf(StopSuggestion("Calle A 1", null, null, false, false, false, recipient = "Nombre Ficticio")))
+        repo.addAll(today, listOf(StopSuggestion("Calle B 2", null, null, false, false, false, recipient = "Otro Ficticio"), StopSuggestion("Calle C 3", null, null, false, false, false)))
+        repo.purgeOldRecipients(today)
+        assertNull(repo.observeDay(today.minusDays(1)).first().single().recipient)
+        val todays = repo.observeDay(today).first()
+        assertEquals("Otro Ficticio", todays.first().recipient) // today's names kept
+
+        repo.setLocation(todays[0].id, 39.47, -0.37)
+        repo.applyOrder(todays.reversed().map { it.id })
+        assertEquals(listOf("Calle C 3", "Calle B 2"), repo.observeDay(today).first().map { it.address })
+        assertEquals(39.47, repo.find(todays[0].id)!!.lat!!, 1e-9)
+        repo.save(repo.find(todays[0].id)!!.copy(address = "Calle B 22")) // new address drops stale coordinates
+        assertNull(repo.find(todays[0].id)!!.lat)
+    }
+
+    @Test
     fun rulesAddEditDelete() = runTest {
         val repo = StopsRepository(db.stopsDao(), clock)
         repo.addRules(com.flexzone.organizer.ui.stops.DMS_RULES)

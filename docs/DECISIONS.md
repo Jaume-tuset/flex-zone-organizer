@@ -46,4 +46,10 @@ Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is t
 
 **D-023 — Delivery status is manual and never reschedules (Sprint 5, from the roadmap's delivery workflow).** Three states only: pending, delivered, not delivered. FZO records what the user marks; it does not change the delivery app's records or create new attempts. Marking "No entregada" first shows the user's own "cliente no está" rule (from Normas) as a reminder. "Cancelada" and failure reasons are left out until needed.
 
+**D-024 — Free, approximate route planning (product owner's choice, 2026-11-26).** No routing API: stops are geocoded on demand with the system Geocoder and ordered with straight-line distance × 1.4, average speeds and handling minutes. The 6-hour figure is an **estimate with a warning**, not a guarantee. Google's Route Optimization API (paid, real traffic) remains an upgrade path.
+
+**D-025 — "Park and walk" plan.** Stops within ~250 m (same street first, same address always together) become one parking spot: park at the stop nearest the group's centre, take the listed bags, deliver on foot in street/number order, then drive to the next spot. Spot order: urgent first (a deadline beats fixed priority), then HUB, then mass delivery, then the rest; nearest neighbour + 2-opt inside each tier. All constants live in `RoutePlanner` and are assumptions to tune with real days.
+
+**D-026 — Recipient names kept on the device only and erased once their day is over** (product owner's choice). Used for joint-order detection and as a delivery aid.
+
 **D-010 — Routing engine not chosen.** GraphHopper, Valhalla and OSRM are to be evaluated in Sprint 6 on licensing, offline capability, hosting cost and Spanish OSM data quality. No claim of optimal routing will be made before a real engine has been implemented and tested.

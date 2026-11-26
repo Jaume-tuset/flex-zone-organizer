@@ -17,7 +17,19 @@ data class DeliveryStop(
     val urgent: Boolean,
     val needsPassword: Boolean,
     val status: StopStatus = StopStatus.PENDING,
+    val hub: Boolean = false,
+    val businessHours: Boolean = false,
+    /** Free-text instruction such as "Entregar en panadería". */
+    val instruction: String? = null,
+    /** Customer name: kept on this device only and erased once the day is over. */
+    val recipient: String? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
 )
+
+/** Street part of an address (text before the first number), used to group stops. */
+fun streetOf(address: String): String =
+    address.substringBefore(',').replace(Regex("""\s*\d.*$"""), "").trim().lowercase().ifEmpty { address.lowercase() }
 
 /** Set only by the user. A not-delivered stop is never rescheduled automatically. */
 enum class StopStatus { PENDING, DELIVERED, NOT_DELIVERED }

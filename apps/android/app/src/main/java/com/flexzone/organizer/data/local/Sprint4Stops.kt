@@ -26,6 +26,13 @@ data class DeliveryStopEntity(
     @ColumnInfo(name = "deleted_at") val deletedAtEpochMs: Long?,
     // v5: PENDING | DELIVERED | NOT_DELIVERED; default lets the AutoMigration fill existing rows.
     @ColumnInfo(name = "status", defaultValue = "PENDING") val status: String = "PENDING",
+    // v7
+    @ColumnInfo(name = "hub", defaultValue = "0") val hub: Boolean = false,
+    @ColumnInfo(name = "business_hours", defaultValue = "0") val businessHours: Boolean = false,
+    @ColumnInfo(name = "instruction") val instruction: String? = null,
+    @ColumnInfo(name = "recipient") val recipient: String? = null,
+    @ColumnInfo(name = "lat") val lat: Double? = null,
+    @ColumnInfo(name = "lng") val lng: Double? = null,
 )
 
 /** v4: per-address memory (photo + notes), keyed by the normalized address. */
@@ -68,6 +75,16 @@ interface StopsDao {
 
     @Query("UPDATE delivery_stop SET status = :status, updated_at = :now, version = version + 1 WHERE id = :id")
     suspend fun setStatus(id: String, status: String, now: Long)
+
+    @Query("UPDATE delivery_stop SET lat = :lat, lng = :lng WHERE id = :id")
+    suspend fun setLocation(id: String, lat: Double, lng: Double)
+
+    @Query("UPDATE delivery_stop SET sequence = :sequence, updated_at = :now WHERE id = :id")
+    suspend fun setSequence(id: String, sequence: Int, now: Long)
+
+    /** Customer names never outlive their working day. */
+    @Query("UPDATE delivery_stop SET recipient = NULL WHERE recipient IS NOT NULL AND work_date < :todayIso")
+    suspend fun purgeRecipientsBefore(todayIso: String)
 
     @Query("SELECT * FROM place_info WHERE address_key = :key")
     fun observePlace(key: String): Flow<PlaceInfoEntity?>

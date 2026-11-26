@@ -12,6 +12,8 @@ import com.flexzone.organizer.domain.model.DeliveryStop
 import com.flexzone.organizer.domain.model.PlaceInfo
 import com.flexzone.organizer.domain.model.StopStatus
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import com.flexzone.organizer.domain.route.RoutePlanner
 import com.flexzone.organizer.domain.ocr.ItineraryTextParser
 import com.flexzone.organizer.domain.ocr.StopSuggestion
 import com.flexzone.organizer.domain.ocr.TextRecognizer
@@ -33,6 +35,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+sealed interface PlanState {
+    data object Idle : PlanState
+    data object Locating : PlanState
+    data class Ready(val plan: RoutePlanner.Plan) : PlanState
+}
 
 sealed interface ImportState {
     data object Idle : ImportState
@@ -56,22 +64,54 @@ class StopsViewModel @Inject constructor(
     private val _import = MutableStateFlow<ImportState>(ImportState.Idle)
     val import: StateFlow<ImportState> = _import.asStateFlow()
 
-    /** Reads an itinerary screenshot on-device. The screenshot copy is deleted right after (customer data). */
-    fun importScreenshot(uri: Uri) {
+    init { viewModelScope.launch { repository.purgeOldRecipients(today) } }
+
+    /** Reads itinerary screenshots on-device; each copy is deleted right after (customer data). */
+    fun importScreenshots(uris: List<Uri>) {
+        if (uris.isEmpty()) return
         _import.value = ImportState.Reading
         viewModelScope.launch {
-            val imported = images.import(uri, null) as? ImageImportResult.Imported
-            if (imported == null) { _import.value = ImportState.Failed; return@launch }
-            val text = runCatching { recognizer.recognize(imported.image.id) }.getOrNull()
-            images.delete(imported.image.id)
-            val items = text?.let { ItineraryTextParser.parse(it.fullText) }
+            val pages = uris.mapNotNull { uri ->
+                val imported = images.import(uri, null) as? ImageImportResult.Imported ?: return@mapNotNull null
+                val text = runCatching { recognizer.recognize(imported.image.id) }.getOrNull()
+                images.delete(imported.image.id)
+                text?.let { ItineraryTextParser.parse(it.fullText) }
+            }
+            val items = ItineraryTextParser.merge(pages)
             _import.value = when {
-                items == null -> ImportState.Failed
+                pages.isEmpty() -> ImportState.Failed
                 items.isEmpty() -> ImportState.NothingFound
                 else -> ImportState.Review(items)
             }
         }
     }
+
+    private val _plan = MutableStateFlow<PlanState>(PlanState.Idle)
+    val plan: StateFlow<PlanState> = _plan.asStateFlow()
+
+    /** Locates stops without coordinates (Geocoder, network), then plans park-and-walk spots. */
+    fun planRoute(context: Context) {
+        val current = stops.value.orEmpty()
+        _plan.value = PlanState.Locating
+        viewModelScope.launch {
+            current.filter { it.lat == null && it.status == StopStatus.PENDING }.forEach { s ->
+                geocode(context, s.address)?.let { (lat, lng) -> repository.setLocation(s.id, lat, lng) }
+            }
+            val fresh = repository.observeDay(today).first()
+            _plan.value = PlanState.Ready(RoutePlanner.plan(fresh))
+        }
+    }
+
+    fun applyPlan() {
+        val p = (_plan.value as? PlanState.Ready)?.plan ?: return
+        val done = stops.value.orEmpty().filter { it.status != StopStatus.PENDING }
+        viewModelScope.launch {
+            repository.applyOrder((done + p.order + p.withoutLocation).map { it.id })
+            _plan.value = PlanState.Idle
+        }
+    }
+
+    fun closePlan() { _plan.value = PlanState.Idle }
 
     fun updateSuggestion(index: Int, s: StopSuggestion) {
         val cur = _import.value as? ImportState.Review ?: return
@@ -148,12 +188,14 @@ fun mapSearchIntent(address: String): Intent = Intent(Intent.ACTION_VIEW, Uri.pa
  * resolves the address on demand only. Returns null when it cannot.
  */
 @Suppress("DEPRECATION") // sync API works on every supported version; called off the main thread.
-suspend fun streetViewIntent(context: Context, address: String): Intent? = withContext(Dispatchers.IO) {
+suspend fun geocode(context: Context, address: String): Pair<Double, Double>? = withContext(Dispatchers.IO) {
     if (!Geocoder.isPresent()) return@withContext null
-    val loc = runCatching { Geocoder(context).getFromLocationName(address, 1)?.firstOrNull() }.getOrNull()
-        ?: return@withContext null
-    Intent(Intent.ACTION_VIEW, Uri.parse("google.streetview:cbll=${loc.latitude},${loc.longitude}"))
-        .setPackage("com.google.android.apps.maps")
+    runCatching { Geocoder(context).getFromLocationName(address, 1)?.firstOrNull() }.getOrNull()?.let { it.latitude to it.longitude }
+}
+
+suspend fun streetViewIntent(context: Context, address: String): Intent? {
+    val (lat, lng) = geocode(context, address) ?: return null
+    return Intent(Intent.ACTION_VIEW, Uri.parse("google.streetview:cbll=$lat,$lng")).setPackage("com.google.android.apps.maps")
 }
 
 /** Starts [intent], or [fallback] if no app handles it. */

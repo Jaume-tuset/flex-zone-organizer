@@ -37,6 +37,8 @@ class StopsRepository @Inject constructor(
                 DeliveryStopEntity(
                     UUID.randomUUID().toString(), date.toString(), start + i + 1, s.address.trim(), s.bagCodes?.trim()?.ifEmpty { null },
                     s.packageCount, s.massDelivery, s.urgent, s.needsPassword, 1, now, null,
+                    hub = s.hub, businessHours = s.businessHours, instruction = s.instruction?.trim()?.ifEmpty { null },
+                    recipient = s.recipient?.trim()?.ifEmpty { null },
                 )
             },
         )
@@ -50,6 +52,10 @@ class StopsRepository @Inject constructor(
                     stop.id, stop.workDate.toString(), stop.sequence, stop.address.trim(), stop.bagCodes?.trim()?.ifEmpty { null },
                     stop.packageCount, stop.massDelivery, stop.urgent, stop.needsPassword,
                     (prev?.version ?: 0) + 1, clock.millis(), null, stop.status.name,
+                    stop.hub, stop.businessHours, stop.instruction?.trim()?.ifEmpty { null }, stop.recipient?.trim()?.ifEmpty { null },
+                    // A changed address invalidates the cached coordinates.
+                    if (prev?.address == stop.address.trim()) prev.lat else null,
+                    if (prev?.address == stop.address.trim()) prev.lng else null,
                 ),
             ),
         )
@@ -58,6 +64,16 @@ class StopsRepository @Inject constructor(
     suspend fun delete(id: String) = dao.softDelete(id, clock.millis())
 
     suspend fun setStatus(id: String, status: StopStatus) = dao.setStatus(id, status.name, clock.millis())
+
+    suspend fun setLocation(id: String, lat: Double, lng: Double) = dao.setLocation(id, lat, lng)
+
+    /** Renumbers the day's stops in the given order (1..n). */
+    suspend fun applyOrder(ids: List<String>) {
+        val now = clock.millis()
+        ids.forEachIndexed { i, id -> dao.setSequence(id, i + 1, now) }
+    }
+
+    suspend fun purgeOldRecipients(today: LocalDate) = dao.purgeRecipientsBefore(today.toString())
 
     fun observePlace(address: String): Flow<PlaceInfo?> = dao.observePlace(addressKey(address)).map { it?.let { p -> PlaceInfo(p.addressKey, p.photoId, p.notes) } }
 
@@ -95,5 +111,5 @@ class StopsRepository @Inject constructor(
 
 private fun DeliveryStopEntity.toDomain() = DeliveryStop(
     id, LocalDate.parse(workDate), sequence, address, bagCodes, packageCount, massDelivery, urgent, needsPassword,
-    StopStatus.valueOf(status),
+    StopStatus.valueOf(status), hub, businessHours, instruction, recipient, lat, lng,
 )
