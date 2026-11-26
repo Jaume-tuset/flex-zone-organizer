@@ -17,6 +17,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -52,6 +53,13 @@ class SettingsViewModel @Inject constructor(
         .map { it.themeMode }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.DEFAULT)
 
+    val myName: StateFlow<String> = settingsRepository.settings.map { it.myName }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    fun onMyNameChanged(name: String) {
+        viewModelScope.launch { settingsRepository.setMyName(name) }
+    }
+
     fun onThemeModeSelected(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
@@ -60,7 +68,11 @@ class SettingsViewModel @Inject constructor(
 @Composable
 fun SettingsRoute(onOpenReferences: () -> Unit = {}, onOpenSecureNotes: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
-    SettingsScreen(themeMode = mode, onThemeModeSelected = viewModel::onThemeModeSelected, onOpenReferences = onOpenReferences, onOpenSecureNotes = onOpenSecureNotes)
+    val myName by viewModel.myName.collectAsStateWithLifecycle()
+    SettingsScreen(
+        themeMode = mode, onThemeModeSelected = viewModel::onThemeModeSelected, onOpenReferences = onOpenReferences,
+        onOpenSecureNotes = onOpenSecureNotes, myName = myName, onMyNameChanged = viewModel::onMyNameChanged,
+    )
 }
 
 @StringRes
@@ -77,6 +89,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onOpenReferences: () -> Unit = {},
     onOpenSecureNotes: () -> Unit = {},
+    myName: String = "",
+    onMyNameChanged: (String) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -113,6 +127,18 @@ fun SettingsScreen(
                     Text(stringResource(mode.labelRes()), modifier = Modifier.padding(start = 12.dp))
                 }
             }
+        }
+        var nameDraft by androidx.compose.runtime.saveable.rememberSaveable(myName) { androidx.compose.runtime.mutableStateOf(myName) }
+        androidx.compose.material3.OutlinedTextField(
+            value = nameDraft,
+            onValueChange = { nameDraft = it },
+            label = { Text(stringResource(R.string.settings_my_name)) },
+            supportingText = { Text(stringResource(R.string.settings_my_name_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        androidx.compose.material3.TextButton(onClick = { onMyNameChanged(nameDraft) }, enabled = nameDraft.trim() != myName) {
+            Text(stringResource(R.string.action_save))
         }
         androidx.compose.material3.OutlinedButton(onClick = onOpenReferences, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.settings_references))

@@ -36,6 +36,11 @@
                 <data android:mimeType="image/png" />
                 <data android:mimeType="image/webp" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
 
         <!-- Sprint 4: camera writes the place photo to a private cache file shared only with the camera app. -->

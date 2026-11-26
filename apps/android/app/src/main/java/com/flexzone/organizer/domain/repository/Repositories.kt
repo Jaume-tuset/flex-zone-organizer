@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 interface SettingsRepository {
     val settings: Flow<AppSettings>
     suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setMyName(name: String)
 }
 
 /** Observes OS connectivity. Read-only: it never performs network requests. */

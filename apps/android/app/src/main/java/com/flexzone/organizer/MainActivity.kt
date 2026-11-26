@@ -43,13 +43,16 @@ class MainViewModel @Inject constructor(
     private val _event = MutableStateFlow<AppEvent?>(null)
     val event: StateFlow<AppEvent?> = _event.asStateFlow()
 
-    fun importSharedImage(uri: Uri, mimeType: String?) {
+    /** One or several images shared together (WhatsApp sends the schedule as 1–3 pictures). */
+    fun importSharedImages(uris: List<Uri>, mimeType: String?) {
         viewModelScope.launch {
-            _event.value = when (val result = sharedImages.import(uri, mimeType)) {
-                is ImageImportResult.Imported -> AppEvent.OpenScheduleForImage(result.image.id)
-                ImageImportResult.UnsupportedType -> AppEvent.Message(R.string.share_import_unsupported)
-                ImageImportResult.TooLarge -> AppEvent.Message(R.string.share_import_too_large)
-                ImageImportResult.ReadError -> AppEvent.Message(R.string.share_import_error)
+            val results = uris.take(5).map { sharedImages.import(it, mimeType?.takeIf { t -> t != "image/*" }) }
+            val ids = results.filterIsInstance<ImageImportResult.Imported>().map { it.image.id }
+            _event.value = when {
+                ids.isNotEmpty() -> AppEvent.OpenScheduleForImage(ids.joinToString(","))
+                results.any { it == ImageImportResult.TooLarge } -> AppEvent.Message(R.string.share_import_too_large)
+                results.any { it == ImageImportResult.UnsupportedType } -> AppEvent.Message(R.string.share_import_unsupported)
+                else -> AppEvent.Message(R.string.share_import_error)
             }
         }
     }
@@ -84,8 +87,11 @@ class MainActivity : ComponentActivity() {
 
     /** Receives images the USER explicitly shares (e.g. from WhatsApp). No other access to WhatsApp. */
     private fun handleShare(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_SEND) return
-        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) ?: return
-        viewModel.importSharedImage(uri, intent.type)
+        val uris = when (intent?.action) {
+            Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> return
+        }
+        if (uris.isNotEmpty()) viewModel.importSharedImages(uris, intent.type)
     }
 }

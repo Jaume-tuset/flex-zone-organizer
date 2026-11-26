@@ -26,8 +26,12 @@ class DataStoreSettingsRepository @Inject constructor(
         // A corrupted/unreadable file must not block startup: fall back to defaults.
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
         .map { prefs ->
-            AppSettings(themeMode = ThemeMode.fromStorageKey(prefs[Keys.THEME_MODE]))
+            AppSettings(themeMode = ThemeMode.fromStorageKey(prefs[Keys.THEME_MODE]), myName = prefs[Keys.MY_NAME].orEmpty())
         }
+
+    override suspend fun setMyName(name: String) {
+        dataStore.edit { it[Keys.MY_NAME] = name.trim() }
+    }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.storageKey }
@@ -35,6 +39,7 @@ class DataStoreSettingsRepository @Inject constructor(
 
     internal object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val MY_NAME = stringPreferencesKey("my_name")
     }
 
     companion object {

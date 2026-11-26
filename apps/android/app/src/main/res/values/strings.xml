@@ -201,6 +201,13 @@
     <string name="route_go_park">Ir a aparcar</string>
     <string name="route_apply">Aplicar este orden</string>
 
+    <!-- Sprint 8: WhatsApp schedules -->
+    <string name="settings_my_name">Mi nombre en los listados</string>
+    <string name="settings_my_name_hint">Escríbelo como sale en las imágenes del grupo (nombre y apellidos). Sirve para encontrar tu fila.</string>
+    <string name="ocr_name_found">Tu fila encontrada en el listado: revisa orden, hora, plaza y patio.</string>
+    <string name="ocr_name_not_found">No encuentro tu nombre en estas imágenes. Revisa cómo está escrito en Ajustes.</string>
+    <string name="ocr_name_not_configured">Configura «Mi nombre en los listados» en Ajustes para leer tu fila automáticamente.</string>
+
     <!-- Common actions -->
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>

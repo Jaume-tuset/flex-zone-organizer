@@ -10,6 +10,7 @@
 | 5 | **Reprioritised: delivery status** (from Sprint 7): delivered / not delivered per stop, day progress, absent-customer reminder, dashboard counter | **In review**, emulator-verified |
 | 6 | **Private notes** (encrypted, user-typed) | Done |
 | 7 | **Analysis + park-and-walk route**: notices (HUB, masiva, urgente, local con horario, instrucciones), multi-screenshot import, grouping by street, joint orders, bags per parking spot, approximate route with 6 h warning | **In review**, emulator-verified |
+| 8 | **WhatsApp schedule images**: my-name setting, order/hours/code tables, multi-image share | **In review**: unit-tested with the real layouts; end-to-end on the emulator pending |
 | 5b | Addresses, coordinates, zone grouping, map (MapLibre + OSM, licensing to be verified) | Not started |
 | 6 | Route optimization with a real engine (GraphHopper / Valhalla evaluation), priorities CRUD, time windows | Not started |
 | 7 | Delivery workflow: delivered / failed / not delivered / pending, notes, summaries | Not started |

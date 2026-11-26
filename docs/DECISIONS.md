@@ -52,4 +52,6 @@ Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is t
 
 **D-026 — Recipient names kept on the device only and erased once their day is over** (product owner's choice). Used for joint-order detection and as a delivery aid.
 
+**D-027 — Reading the group's WhatsApp schedule images (Sprint 8).** The user sets "Mi nombre en los listados" in Ajustes; `WhatsAppScheduleParser` finds that row (accent/case-insensitive, all name tokens) and suggests: date from the "21-nov" header, order number, assignment text (N1, SSD1, MENTOR 1… never interpreted), start time from the "DEL x AL y" table, position code (CA_A14…) and the nearest group time/yard ("9:55H YARD SUR"), plus "EN LA OFICINA" notes. Several images can be shared at once (ACTION_SEND_MULTIPLE). Only empty fields are filled; nothing is guessed if the name is not found. Tests use fictitious names; no co-worker names are stored in the repository.
+
 **D-010 — Routing engine not chosen.** GraphHopper, Valhalla and OSRM are to be evaluated in Sprint 6 on licensing, offline capability, hosting cost and Spanish OSM data quality. No claim of optimal routing will be made before a real engine has been implemented and tested.

@@ -292,6 +292,17 @@ private fun OcrPanel(state: ScheduleEditState, onApplyOcr: () -> Unit) {
                 else stringResource(R.string.ocr_nothing_found),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Text(
+                stringResource(
+                    when (ocr.name) {
+                        NameStatus.FOUND -> R.string.ocr_name_found
+                        NameStatus.NOT_FOUND -> R.string.ocr_name_not_found
+                        NameStatus.NOT_CONFIGURED -> R.string.ocr_name_not_configured
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (ocr.name == NameStatus.FOUND) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            )
             if (ocr.text.isNotBlank()) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Column(Modifier.padding(12.dp)) {

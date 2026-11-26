@@ -9,6 +9,8 @@ import com.flexzone.organizer.domain.model.WarehouseReference
 import com.flexzone.organizer.domain.repository.ReferenceRepository
 import com.flexzone.organizer.domain.model.WorkSchedule
 import com.flexzone.organizer.domain.ocr.ScheduleTextParser
+import com.flexzone.organizer.domain.ocr.WhatsAppScheduleParser
+import com.flexzone.organizer.domain.repository.SettingsRepository
 import com.flexzone.organizer.domain.ocr.TextRecognizer
 import com.flexzone.organizer.domain.repository.ScheduleRepository
 import com.flexzone.organizer.domain.repository.SharedImageRepository
@@ -67,11 +69,14 @@ data class ScheduleEditState(
     val saved: Boolean = false,
 )
 
+/** Whether the user's own row was found in the shared lists. */
+enum class NameStatus { NOT_CONFIGURED, NOT_FOUND, FOUND }
+
 sealed interface OcrStatus {
     data object Idle : OcrStatus
     data object Running : OcrStatus
     /** [filledFields] = how many empty fields received a suggestion. [text] is shown, never logged. */
-    data class Done(val filledFields: Int, val text: String) : OcrStatus
+    data class Done(val filledFields: Int, val text: String, val name: NameStatus = NameStatus.NOT_CONFIGURED) : OcrStatus
     data object Failed : OcrStatus
 }
 
@@ -83,7 +88,11 @@ class ScheduleEditViewModel @Inject constructor(
     private val referenceRepository: ReferenceRepository,
     private val recognizer: TextRecognizer,
     private val clock: Clock,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
+
+    /** One or more shared images ("id1,id2"); the first one is previewed. */
+    private var imageIds: List<String> = savedStateHandle.get<String>(ARG_IMAGE_ID).orEmpty().split(',').filter { it.isNotBlank() }
 
     private val existingId: String? = savedStateHandle.get<String>(ARG_ID)?.takeIf { it.isNotBlank() }
     private val id: String = existingId ?: repository.newId()
@@ -94,7 +103,8 @@ class ScheduleEditViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val existing = existingId?.let { repository.observeById(it).first() }
-            val sharedImage = savedStateHandle.get<String>(ARG_IMAGE_ID)?.takeIf { it.isNotBlank() }
+            if (imageIds.isEmpty()) existing?.sourceImageId?.let { imageIds = listOf(it) }
+            val sharedImage = imageIds.firstOrNull()
             _state.value = if (existing != null) {
                 ScheduleEditState(
                     loaded = true,
@@ -154,29 +164,52 @@ class ScheduleEditViewModel @Inject constructor(
     fun update(transform: (ScheduleForm) -> ScheduleForm) =
         _state.update { it.copy(form = transform(it.form), errors = emptySet()) }
 
-    /** Fills ONLY empty date/time fields with OCR suggestions; the user still reviews and saves. */
+    /**
+     * Reads every shared image, then fills ONLY empty fields. With the user's name configured,
+     * the WhatsApp schedule layout gives order, assignment, start time, position code and yard;
+     * otherwise only plain dates/times are suggested. The user always reviews and saves.
+     */
     fun applyOcr() {
-        val imageId = _state.value.imageId ?: return
-        if (!recognizer.isAvailable) return
+        if (imageIds.isEmpty() || !recognizer.isAvailable) return
         if (_state.value.ocr == OcrStatus.Running) return
         _state.update { it.copy(ocr = OcrStatus.Running) }
         viewModelScope.launch {
-            val text = runCatching { recognizer.recognize(imageId) }.getOrNull()
-            if (text == null) {
+            val texts = imageIds.mapNotNull { id -> runCatching { recognizer.recognize(id) }.getOrNull()?.fullText }
+            if (texts.isEmpty()) {
                 _state.update { it.copy(ocr = OcrStatus.Failed, form = it.form.withDefaultDate()) }
                 return@launch
             }
-            val s = ScheduleTextParser.parse(text.fullText, LocalDate.now(clock))
+            val text = texts.joinToString("\n")
+            val today = LocalDate.now(clock)
+            val myName = settings.settings.first().myName
+            val mine = WhatsAppScheduleParser.parse(text, myName, today)
+            val plain = ScheduleTextParser.parse(text, today)
             val before = _state.value.form
+            val date = mine?.date ?: plain.date
+            val start = mine?.startTime ?: mine?.yardTime ?: plain.startTime
+            val notes = listOfNotNull(
+                mine?.order?.let { "Orden $it" }, mine?.assignment,
+                mine?.yardTime?.let { "Patio ${InputFormats.format(it)}" }, mine?.place,
+            ).joinToString(" · ")
             val after = before.copy(
-                date = if (before.date.isBlank() && s.date != null) InputFormats.format(s.date) else before.date,
-                start = before.start.ifBlank { InputFormats.format(s.startTime) },
-                end = before.end.ifBlank { InputFormats.format(s.endTime) },
+                date = if (before.date.isBlank() && date != null) InputFormats.format(date) else before.date,
+                start = before.start.ifBlank { InputFormats.format(start) },
+                // Plain end times from list images are unreliable once the user's row was found.
+                end = before.end.ifBlank { if (mine == null) InputFormats.format(plain.endTime) else "" },
+                yard = before.yard.ifBlank { mine?.yard.orEmpty() },
+                position = before.position.ifBlank { mine?.code.orEmpty() },
+                notes = before.notes.ifBlank { notes },
             )
-            val filled = listOf(before.date to after.date, before.start to after.start, before.end to after.end)
+            val filled = listOf(before.date to after.date, before.start to after.start, before.end to after.end,
+                before.yard to after.yard, before.position to after.position, before.notes to after.notes)
                 .count { (b, a) -> b != a }
+            val nameStatus = when {
+                myName.isBlank() -> NameStatus.NOT_CONFIGURED
+                mine == null -> NameStatus.NOT_FOUND
+                else -> NameStatus.FOUND
+            }
             _state.update {
-                it.copy(form = after.withDefaultDate(), errors = emptySet(), ocr = OcrStatus.Done(filled, text.fullText))
+                it.copy(form = after.withDefaultDate(), errors = emptySet(), ocr = OcrStatus.Done(filled, text, nameStatus))
             }
         }
     }

@@ -66,6 +66,12 @@ class ScheduleEditViewModelTest {
         override suspend fun delete(id: String) = Unit
     }
 
+    private object FakeSettings : com.flexzone.organizer.domain.repository.SettingsRepository {
+        override val settings = MutableStateFlow(com.flexzone.organizer.domain.model.AppSettings())
+        override suspend fun setThemeMode(mode: com.flexzone.organizer.domain.model.ThemeMode) = Unit
+        override suspend fun setMyName(name: String) = Unit
+    }
+
     private class FakeRecognizer(private val text: String?) : TextRecognizer {
         var calls = 0
         override val isAvailable = true
@@ -81,7 +87,7 @@ class ScheduleEditViewModelTest {
     private fun vm(recognizer: TextRecognizer, imageId: String?, repo: ScheduleRepository = FakeSchedules()) =
         ScheduleEditViewModel(
             SavedStateHandle(mapOf(ScheduleEditViewModel.ARG_IMAGE_ID to imageId.orEmpty())),
-            repo, FakeImages, FakeReferences, recognizer, clock,
+            repo, FakeImages, FakeReferences, recognizer, clock, FakeSettings,
         )
 
     @Test
