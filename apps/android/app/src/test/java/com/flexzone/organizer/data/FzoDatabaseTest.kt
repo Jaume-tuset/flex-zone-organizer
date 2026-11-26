@@ -107,6 +107,25 @@ class FzoDatabaseTest {
         }
     }
 
+    /** Stops saved under v4 come out of the v5 upgrade as PENDING. */
+    @Test
+    fun migratesFromV4ToV5DefaultingStatusToPending() {
+        val name = ApplicationProvider.getApplicationContext<Context>().getDatabasePath("migration-v4.db").absolutePath
+        migrationHelper.createDatabase(name, 4).use { v4 ->
+            v4.execSQL(
+                "INSERT INTO delivery_stop (id, work_date, sequence, address, bag_codes, package_count, mass_delivery, urgent, " +
+                    "needs_password, version, updated_at, deleted_at) VALUES ('p1', '2026-11-26', 1, 'Calle A 1', NULL, NULL, 0, 0, 1, 1, 1, NULL)",
+            )
+        }
+        migrationHelper.runMigrationsAndValidate(name, 5, true, *FzoMigrations.ALL).use { v5 ->
+            v5.query("SELECT status, needs_password FROM delivery_stop WHERE id = 'p1'").use { c ->
+                c.moveToFirst()
+                assertEquals("PENDING", c.getString(0))
+                assertEquals(1, c.getInt(1))
+            }
+        }
+    }
+
     /**
      * Creates a v1 database (Sprint 1 schema), stores a row, migrates to the current
      * version and validates against the committed schema JSON. Proves no data loss.

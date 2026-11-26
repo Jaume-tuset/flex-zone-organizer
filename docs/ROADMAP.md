@@ -7,7 +7,8 @@
 | 3 | Yards, parking positions, vehicle assignment, access info (encrypted), configurable references, loading workflow | **In review**: references screen, vehicle field, Keystore-encrypted access code (emulator-verified); loading = checklist steps (D-016) |
 | 4 | **Reprioritised (D-019): Paradas**: stops from itinerary screenshots, 3 notices, Google Maps "Ir", place photo/notes, Street View, rules block | **In review**: emulator-verified (OCR on a real photo, Maps, rules); camera photo not tested on device |
 | 4b | Parcels and bags: OCR-assisted capture, status, grouping/filtering | Postponed |
-| 5 | Addresses, coordinates, zone grouping, map (MapLibre + OSM, licensing to be verified) | Not started |
+| 5 | **Reprioritised: delivery status** (from Sprint 7): delivered / not delivered per stop, day progress, absent-customer reminder, dashboard counter | **In review**, emulator-verified |
+| 5b | Addresses, coordinates, zone grouping, map (MapLibre + OSM, licensing to be verified) | Not started |
 | 6 | Route optimization with a real engine (GraphHopper / Valhalla evaluation), priorities CRUD, time windows | Not started |
 | 7 | Delivery workflow: delivered / failed / not delivered / pending, notes, summaries | Not started |
 | 8 | Laravel + MySQL backend, auth, sync engine, conflict resolution, web ↔ Android sync | Not started |

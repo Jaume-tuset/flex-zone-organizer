@@ -163,6 +163,18 @@
     <string name="rule_body">Texto</string>
     <string name="rules_edit">Editar</string>
 
+    <!-- Sprint 5: delivery status -->
+    <string name="stops_progress">%1$d de %2$d entregadas · %3$d no entregadas</string>
+    <string name="action_delivered">Entregada</string>
+    <string name="action_not_delivered">No entregada</string>
+    <string name="action_undo">Deshacer</string>
+    <string name="status_delivered">✓ Entregada</string>
+    <string name="status_not_delivered">✗ No entregada</string>
+    <string name="not_delivered_title">Antes de marcar como no entregada</string>
+    <string name="not_delivered_no_rules">Revisa los pasos de tu empresa para cliente ausente. Puedes guardarlos en Paradas → Normas.</string>
+    <string name="not_delivered_confirm">Marcar no entregada</string>
+    <string name="dashboard_stops_today">Paradas de hoy: %1$d/%2$d entregadas</string>
+
     <!-- Common actions -->
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>

@@ -22,6 +22,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import com.flexzone.organizer.domain.model.StopStatus
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -89,6 +94,17 @@ private fun Badge(text: String, bg: Color, fg: Color) {
 fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: StopsViewModel = hiltViewModel()) {
     val stops by viewModel.stops.collectAsStateWithLifecycle()
     val import by viewModel.import.collectAsStateWithLifecycle()
+    val absentSteps by viewModel.absentSteps.collectAsStateWithLifecycle()
+    var confirmNotDelivered by rememberSaveable { mutableStateOf<String?>(null) }
+    confirmNotDelivered?.let { id ->
+        AlertDialog(
+            onDismissRequest = { confirmNotDelivered = null },
+            title = { Text(stringResource(R.string.not_delivered_title)) },
+            text = { Text(absentSteps ?: stringResource(R.string.not_delivered_no_rules)) },
+            confirmButton = { TextButton(onClick = { viewModel.setStatus(id, StopStatus.NOT_DELIVERED); confirmNotDelivered = null }) { Text(stringResource(R.string.not_delivered_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmNotDelivered = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(viewModel::importScreenshot) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -101,6 +117,13 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
                 TextButton(onClick = onOpenRules) { Text(stringResource(R.string.rules_title)) }
             }
             Text(stringResource(R.string.stops_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val list = stops.orEmpty()
+            if (list.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.stops_progress, list.count { it.status == StopStatus.DELIVERED }, list.size, list.count { it.status == StopStatus.NOT_DELIVERED }),
+                    style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp),
+                )
+            }
         }
         item {
             when (val st = import) {
@@ -122,6 +145,9 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
                 onOpen = { onOpen(s.id) },
                 onGo = { context.startOr(navigateIntent(s.address), mapSearchIntent(s.address)) },
                 onStreetView = { scope.launch { context.startOr(streetViewIntent(context, s.address) ?: mapSearchIntent(s.address), mapSearchIntent(s.address)) } },
+                onDelivered = { viewModel.setStatus(s.id, StopStatus.DELIVERED) },
+                onNotDelivered = { confirmNotDelivered = s.id },
+                onUndo = { viewModel.setStatus(s.id, StopStatus.PENDING) },
             )
         }
         item {
@@ -134,16 +160,36 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
 }
 
 @Composable
-private fun StopCard(s: DeliveryStop, onOpen: () -> Unit, onGo: () -> Unit, onStreetView: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+private fun StopCard(
+    s: DeliveryStop, onOpen: () -> Unit, onGo: () -> Unit, onStreetView: () -> Unit,
+    onDelivered: () -> Unit, onNotDelivered: () -> Unit, onUndo: () -> Unit,
+) {
+    val done = s.status != StopStatus.PENDING
+    Card(Modifier.fillMaxWidth().alpha(if (done) 0.6f else 1f).clickable(onClick = onOpen), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("${s.sequence}. ${s.address}", style = MaterialTheme.typography.titleMedium)
             val meta = listOfNotNull(s.bagCodes?.let { "# $it" }, s.packageCount?.let { stringResourceCount(it) }).joinToString(" · ")
             if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (done) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(if (s.status == StopStatus.DELIVERED) R.string.status_delivered else R.string.status_not_delivered),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (s.status == StopStatus.DELIVERED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onUndo) { Text(stringResource(R.string.action_undo)) }
+                }
+                return@Column
+            }
             NoticeBadges(s.massDelivery, s.urgent, s.needsPassword)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onGo) { Text(stringResource(R.string.action_go)) }
                 OutlinedButton(onClick = onStreetView) { Text(stringResource(R.string.action_street_view)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = onDelivered) { Text(stringResource(R.string.action_delivered)) }
+                OutlinedButton(onClick = onNotDelivered) { Text(stringResource(R.string.action_not_delivered)) }
             }
         }
     }

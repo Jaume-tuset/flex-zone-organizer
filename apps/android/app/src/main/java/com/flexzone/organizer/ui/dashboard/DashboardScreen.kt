@@ -105,6 +105,9 @@ private fun TodayCard(summary: TodaySummary?) {
                 val labels = listOfNotNull(next.yardLabel, next.positionLabel, next.vehicleLabel).joinToString(" · ")
                 if (labels.isNotEmpty()) Text(labels, style = MaterialTheme.typography.bodyMedium)
             }
+            if (summary != null && summary.stopsTotal > 0) {
+                Text(stringResource(R.string.dashboard_stops_today, summary.stopsDelivered, summary.stopsTotal), style = MaterialTheme.typography.bodyMedium)
+            }
             if (summary != null && summary.checklistTotal > 0) {
                 Text(
                     stringResource(R.string.dashboard_checklist_today, summary.checklistDone, summary.checklistTotal),

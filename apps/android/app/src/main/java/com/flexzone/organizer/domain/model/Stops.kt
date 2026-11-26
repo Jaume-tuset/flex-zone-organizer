@@ -16,7 +16,11 @@ data class DeliveryStop(
     val massDelivery: Boolean,
     val urgent: Boolean,
     val needsPassword: Boolean,
+    val status: StopStatus = StopStatus.PENDING,
 )
+
+/** Set only by the user. A not-delivered stop is never rescheduled automatically. */
+enum class StopStatus { PENDING, DELIVERED, NOT_DELIVERED }
 
 /** What the user knows about an address: their own photo of the door/mailbox and notes. */
 data class PlaceInfo(val addressKey: String, val photoId: String?, val notes: String?)

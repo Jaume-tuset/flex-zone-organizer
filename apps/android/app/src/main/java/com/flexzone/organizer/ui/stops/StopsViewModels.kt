@@ -10,6 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.flexzone.organizer.data.repository.StopsRepository
 import com.flexzone.organizer.domain.model.DeliveryStop
 import com.flexzone.organizer.domain.model.PlaceInfo
+import com.flexzone.organizer.domain.model.StopStatus
+import kotlinx.coroutines.flow.map
 import com.flexzone.organizer.domain.ocr.ItineraryTextParser
 import com.flexzone.organizer.domain.ocr.StopSuggestion
 import com.flexzone.organizer.domain.ocr.TextRecognizer
@@ -82,6 +84,13 @@ class StopsViewModel @Inject constructor(
     }
 
     fun cancelImport() { _import.value = ImportState.Idle }
+
+    /** First rule whose title mentions an absent customer: shown before marking "No entregada". */
+    val absentSteps: StateFlow<String?> = repository.observeRules()
+        .map { rules -> rules.firstOrNull { it.title.contains("no está", ignoreCase = true) || it.title.contains("ausente", ignoreCase = true) }?.body }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setStatus(id: String, status: StopStatus) = viewModelScope.launch { repository.setStatus(id, status) }
 
     fun addManual(address: String) = viewModelScope.launch {
         repository.addAll(today, listOf(StopSuggestion(address, null, null, false, false, false)))

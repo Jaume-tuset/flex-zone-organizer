@@ -138,6 +138,19 @@ class Sprint2RepositoryTest {
     }
 
     @Test
+    fun stopStatusIsSetOnlyByTheUserAndSurvivesEdits() = runTest {
+        val repo = StopsRepository(db.stopsDao(), clock)
+        repo.addAll(today, listOf(StopSuggestion("Calle A 1", null, null, false, false, false)))
+        val stop = repo.observeDay(today).first().single()
+        assertEquals(com.flexzone.organizer.domain.model.StopStatus.PENDING, stop.status)
+        repo.setStatus(stop.id, com.flexzone.organizer.domain.model.StopStatus.NOT_DELIVERED)
+        repo.save(repo.find(stop.id)!!.copy(address = "Calle A 1 bis")) // editing keeps the status
+        val edited = repo.observeDay(today).first().single()
+        assertEquals(com.flexzone.organizer.domain.model.StopStatus.NOT_DELIVERED, edited.status)
+        assertTrue(repo.observeDay(today.plusDays(1)).first().isEmpty()) // never moved to another day
+    }
+
+    @Test
     fun rulesAddEditDelete() = runTest {
         val repo = StopsRepository(db.stopsDao(), clock)
         repo.addRules(com.flexzone.organizer.ui.stops.DMS_RULES)

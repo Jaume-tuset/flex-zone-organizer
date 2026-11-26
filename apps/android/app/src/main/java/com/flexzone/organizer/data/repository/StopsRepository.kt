@@ -7,6 +7,7 @@ import com.flexzone.organizer.data.local.StopsDao
 import com.flexzone.organizer.domain.model.DeliveryStop
 import com.flexzone.organizer.domain.model.PlaceInfo
 import com.flexzone.organizer.domain.model.RuleNote
+import com.flexzone.organizer.domain.model.StopStatus
 import com.flexzone.organizer.domain.model.addressKey
 import com.flexzone.organizer.domain.ocr.StopSuggestion
 import java.time.Clock
@@ -48,13 +49,15 @@ class StopsRepository @Inject constructor(
                 DeliveryStopEntity(
                     stop.id, stop.workDate.toString(), stop.sequence, stop.address.trim(), stop.bagCodes?.trim()?.ifEmpty { null },
                     stop.packageCount, stop.massDelivery, stop.urgent, stop.needsPassword,
-                    (prev?.version ?: 0) + 1, clock.millis(), null,
+                    (prev?.version ?: 0) + 1, clock.millis(), null, stop.status.name,
                 ),
             ),
         )
     }
 
     suspend fun delete(id: String) = dao.softDelete(id, clock.millis())
+
+    suspend fun setStatus(id: String, status: StopStatus) = dao.setStatus(id, status.name, clock.millis())
 
     fun observePlace(address: String): Flow<PlaceInfo?> = dao.observePlace(addressKey(address)).map { it?.let { p -> PlaceInfo(p.addressKey, p.photoId, p.notes) } }
 
@@ -92,4 +95,5 @@ class StopsRepository @Inject constructor(
 
 private fun DeliveryStopEntity.toDomain() = DeliveryStop(
     id, LocalDate.parse(workDate), sequence, address, bagCodes, packageCount, massDelivery, urgent, needsPassword,
+    StopStatus.valueOf(status),
 )

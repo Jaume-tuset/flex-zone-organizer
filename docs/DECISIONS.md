@@ -44,4 +44,6 @@ Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is t
 
 **D-022 — FZO does not store third-party account credentials.** Requested on 2026-11-26 and declined: it is a password manager's job, and storing a delivery-account login may break the employer's or Amazon's rules.
 
+**D-023 — Delivery status is manual and never reschedules (Sprint 5, from the roadmap's delivery workflow).** Three states only: pending, delivered, not delivered. FZO records what the user marks; it does not change the delivery app's records or create new attempts. Marking "No entregada" first shows the user's own "cliente no está" rule (from Normas) as a reminder. "Cancelada" and failure reasons are left out until needed.
+
 **D-010 — Routing engine not chosen.** GraphHopper, Valhalla and OSRM are to be evaluated in Sprint 6 on licensing, offline capability, hosting cost and Spanish OSM data quality. No claim of optimal routing will be made before a real engine has been implemented and tested.

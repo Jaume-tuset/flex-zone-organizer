@@ -24,6 +24,8 @@ data class DeliveryStopEntity(
     @ColumnInfo(name = "version") val version: Long,
     @ColumnInfo(name = "updated_at") val updatedAtEpochMs: Long,
     @ColumnInfo(name = "deleted_at") val deletedAtEpochMs: Long?,
+    // v5: PENDING | DELIVERED | NOT_DELIVERED; default lets the AutoMigration fill existing rows.
+    @ColumnInfo(name = "status", defaultValue = "PENDING") val status: String = "PENDING",
 )
 
 /** v4: per-address memory (photo + notes), keyed by the normalized address. */
@@ -63,6 +65,9 @@ interface StopsDao {
 
     @Query("UPDATE delivery_stop SET deleted_at = :now, updated_at = :now, version = version + 1 WHERE id = :id")
     suspend fun softDelete(id: String, now: Long)
+
+    @Query("UPDATE delivery_stop SET status = :status, updated_at = :now, version = version + 1 WHERE id = :id")
+    suspend fun setStatus(id: String, status: String, now: Long)
 
     @Query("SELECT * FROM place_info WHERE address_key = :key")
     fun observePlace(key: String): Flow<PlaceInfoEntity?>
