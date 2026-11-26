@@ -1,12 +1,22 @@
 # Database (Android, Room)
 
-File: `fzo.db` · Version: **3** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1,2,3}.json` (committed).
+File: `fzo.db` · Version: **4** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1,2,3,4}.json` (committed).
 
 | Version | Sprint | Change | Migration |
 |---|---|---|---|
 | 1 | 1 | `sync_outbox` | — |
 | 2 | 2 | + `work_schedule`, `checklist_item`, `checklist_check`, `shared_image` | `AutoMigration(1→2)` (additive only), tested with data preserved |
+| 4 | 4 | + `delivery_stop`, `place_info`, `rule_note` | `AutoMigration(3→4)` (new tables), migration test covers 1→4 |
 | 3 | 3 | + `warehouse_reference`; `work_schedule` + `vehicle_label`, `access_code_enc` | `AutoMigration(2→3)` (additive only), tested with a v2 schedule preserved |
+
+### `delivery_stop` (v4, local only)
+`id` · `work_date` (indexed) · `sequence` · `address` · `bag_codes` NULL · `package_count` NULL · `mass_delivery`, `urgent`, `needs_password` (the only three notices) · `version` · `updated_at` · `deleted_at`.
+
+### `place_info` (v4, local only)
+PK `address_key` (lower-cased, spaces collapsed) · `photo_id` NULL (file in `filesDir/shared_images/`) · `notes` NULL · `updated_at`. Remembered across days for the same address.
+
+### `rule_note` (v4)
+`id` · `title` · `body` · `position` · `version` · `updated_at` · `deleted_at`. Editable rules block; "Cargar normas DMS" seeds the photo and absent-customer procedures.
 
 ### `warehouse_reference` (v3)
 `id` TEXT PK · `kind` TEXT `YARD`/`POSITION`/`OTHER` · `label` TEXT (user's own label, never interpreted) · `notes` TEXT NULL · `version` · `updated_at` · `deleted_at`.

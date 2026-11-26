@@ -1,0 +1,248 @@
+package com.flexzone.organizer.ui.stops
+
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flexzone.organizer.R
+import com.flexzone.organizer.domain.model.DeliveryStop
+import com.flexzone.organizer.domain.ocr.StopSuggestion
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+const val STOPS_TAG = "stops_screen"
+
+/** The three notices the user asked for, as high-contrast badges. */
+@Composable
+fun NoticeBadges(mass: Boolean, urgent: Boolean, password: Boolean) {
+    if (!mass && !urgent && !password) return
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (urgent) Badge(stringResource(R.string.notice_urgent), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+        if (password) Badge(stringResource(R.string.notice_password), Color(0xFF6A1B9A), Color.White)
+        if (mass) Badge(stringResource(R.string.notice_mass), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+    }
+}
+
+@Composable
+private fun Badge(text: String, bg: Color, fg: Color) {
+    Surface(color = bg, contentColor = fg, shape = MaterialTheme.shapes.small) {
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+    }
+}
+
+@Composable
+fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: StopsViewModel = hiltViewModel()) {
+    val stops by viewModel.stops.collectAsStateWithLifecycle()
+    val import by viewModel.import.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(viewModel::importScreenshot) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var manual by rememberSaveable { mutableStateOf("") }
+
+    LazyColumn(Modifier.fillMaxSize().testTag(STOPS_TAG), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row {
+                Text(stringResource(R.string.stops_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
+                TextButton(onClick = onOpenRules) { Text(stringResource(R.string.rules_title)) }
+            }
+            Text(stringResource(R.string.stops_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        item {
+            when (val st = import) {
+                ImportState.Reading -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(Modifier.heightIn(max = 20.dp)); Text(stringResource(R.string.ocr_running)) }
+                is ImportState.Review -> ImportReview(st.items, viewModel::updateSuggestion, viewModel::confirmImport, viewModel::cancelImport)
+                ImportState.NothingFound -> ImportMessage(R.string.stops_import_nothing, viewModel::cancelImport)
+                ImportState.Failed -> ImportMessage(R.string.stops_import_failed, viewModel::cancelImport)
+                ImportState.Idle -> Button(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                    Text(stringResource(R.string.stops_import))
+                }
+            }
+        }
+        if (stops != null && stops!!.isEmpty() && import == ImportState.Idle) {
+            item { Text(stringResource(R.string.stops_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        itemsIndexed(stops.orEmpty(), key = { _, s -> s.id }) { _, s ->
+            StopCard(
+                s,
+                onOpen = { onOpen(s.id) },
+                onGo = { context.startOr(navigateIntent(s.address), mapSearchIntent(s.address)) },
+                onStreetView = { scope.launch { context.startOr(streetViewIntent(context, s.address) ?: mapSearchIntent(s.address), mapSearchIntent(s.address)) } },
+            )
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(manual, { manual = it }, label = { Text(stringResource(R.string.stops_add_manual)) }, singleLine = true, modifier = Modifier.weight(1f))
+                Button(onClick = { viewModel.addManual(manual); manual = "" }, enabled = manual.isNotBlank()) { Text(stringResource(R.string.action_add)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StopCard(s: DeliveryStop, onOpen: () -> Unit, onGo: () -> Unit, onStreetView: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("${s.sequence}. ${s.address}", style = MaterialTheme.typography.titleMedium)
+            val meta = listOfNotNull(s.bagCodes?.let { "# $it" }, s.packageCount?.let { stringResourceCount(it) }).joinToString(" · ")
+            if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            NoticeBadges(s.massDelivery, s.urgent, s.needsPassword)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onGo) { Text(stringResource(R.string.action_go)) }
+                OutlinedButton(onClick = onStreetView) { Text(stringResource(R.string.action_street_view)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun stringResourceCount(n: Int): String = androidx.compose.ui.res.pluralStringResource(R.plurals.packages, n, n)
+
+@Composable
+private fun ImportMessage(text: Int, onClose: () -> Unit) {
+    Column { Text(stringResource(text)); TextButton(onClick = onClose) { Text(stringResource(R.string.action_cancel)) } }
+}
+
+@Composable
+private fun ImportReview(items: List<StopSuggestion>, onEdit: (Int, StopSuggestion) -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.stops_import_review, items.size), style = MaterialTheme.typography.titleSmall)
+            items.forEachIndexed { i, s ->
+                OutlinedTextField(s.address, { onEdit(i, s.copy(address = it)) }, label = { Text("# ${s.bagCodes.orEmpty()}") }, modifier = Modifier.fillMaxWidth())
+                NoticeToggles(s.massDelivery, s.urgent, s.needsPassword) { m, u, p -> onEdit(i, s.copy(massDelivery = m, urgent = u, needsPassword = p)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onConfirm) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun NoticeToggles(mass: Boolean, urgent: Boolean, password: Boolean, onChange: (Boolean, Boolean, Boolean) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FilterChip(urgent, { onChange(mass, !urgent, password) }, { Text(stringResource(R.string.notice_urgent)) })
+        FilterChip(password, { onChange(mass, urgent, !password) }, { Text(stringResource(R.string.notice_password)) })
+        FilterChip(mass, { onChange(!mass, urgent, password) }, { Text(stringResource(R.string.notice_mass)) })
+    }
+}
+
+@Composable
+fun StopDetailRoute(onDone: () -> Unit, viewModel: StopDetailViewModel = hiltViewModel()) {
+    val stop by viewModel.stop.collectAsStateWithLifecycle()
+    val place by viewModel.place.collectAsStateWithLifecycle()
+    val done by viewModel.done.collectAsStateWithLifecycle()
+    LaunchedEffect(done) { if (done) onDone() }
+    val s = stop ?: return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Camera writes to a private cache file exposed only to the camera app via FileProvider.
+    val captureFile = remember { File(context.cacheDir, "camera/place.jpg").apply { parentFile?.mkdirs() } }
+    val captureUri = remember { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", captureFile) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) viewModel.setPhoto(captureUri) }
+    var notes by rememberSaveable(place?.notes) { mutableStateOf(place?.notes.orEmpty()) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.stop_detail_title, s.sequence), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        NoticeBadges(s.massDelivery, s.urgent, s.needsPassword)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { context.startOr(navigateIntent(s.address), mapSearchIntent(s.address)) }) { Text(stringResource(R.string.action_go)) }
+            OutlinedButton(onClick = { scope.launch { context.startOr(streetViewIntent(context, s.address) ?: mapSearchIntent(s.address), mapSearchIntent(s.address)) } }) {
+                Text(stringResource(R.string.action_street_view))
+            }
+        }
+        Text(stringResource(R.string.place_photo_title), style = MaterialTheme.typography.titleMedium)
+        place?.photoId?.let { PhotoPreview(viewModel.photoFile(it)) } ?: Text(stringResource(R.string.place_photo_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(onClick = { camera.launch(captureUri) }) { Text(stringResource(if (place?.photoId == null) R.string.place_photo_take else R.string.place_photo_replace)) }
+        OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.place_notes)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedButton(onClick = { viewModel.setNotes(notes) }, enabled = notes != place?.notes.orEmpty()) { Text(stringResource(R.string.place_notes_save)) }
+
+        Text(stringResource(R.string.stop_edit_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        OutlinedTextField(s.address, { v -> viewModel.edit { it.copy(address = v) } }, label = { Text(stringResource(R.string.stop_address)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(s.bagCodes.orEmpty(), { v -> viewModel.edit { it.copy(bagCodes = v) } }, label = { Text(stringResource(R.string.stop_bags)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            s.packageCount?.toString().orEmpty(), { v -> viewModel.edit { it.copy(packageCount = v.filter(Char::isDigit).take(3).toIntOrNull()) } },
+            label = { Text(stringResource(R.string.stop_packages)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
+        )
+        NoticeToggles(s.massDelivery, s.urgent, s.needsPassword) { m, u, p -> viewModel.edit { it.copy(massDelivery = m, urgent = u, needsPassword = p) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { viewModel.save() }, enabled = s.address.isNotBlank()) { Text(stringResource(R.string.action_save)) }
+            TextButton(onClick = onDone) { Text(stringResource(R.string.action_cancel)) }
+            TextButton(onClick = { viewModel.delete() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
+        }
+    }
+}
+
+@Composable
+private fun PhotoPreview(file: File) {
+    val bmp by produceState<ImageBitmap?>(null, file, file.lastModified()) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.path, b)
+                var sample = 1
+                while (b.outWidth / sample > 1600 || b.outHeight / sample > 1600) sample *= 2
+                BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    bmp?.let { Image(it, stringResource(R.string.place_photo_title), contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp)) }
+}

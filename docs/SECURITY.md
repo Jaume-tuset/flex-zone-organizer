@@ -28,6 +28,13 @@
 - If the key is lost (app data restored on another device, for example), decryption fails gracefully and the user is asked to type the code again.
 - Known limit: no `FLAG_SECURE` while the code is visible, so screenshots are possible (documented shortcut in code).
 
+## Controls implemented (Sprint 4: stops)
+- Itinerary screenshots are picked with the system Photo Picker (no storage permission). They are copied, read on-device by ML Kit, and the **copy is deleted immediately**; only the reviewed stop fields are kept.
+- Delivery addresses, customer-related notes and place photos stay **on the device**; they are not synced and excluded from backups.
+- "Ir" hands the address to Google Maps, and "Street View" resolves it with the system Geocoder (Google backend). Both send the address to Google, **only when the user taps them**.
+- Place photos are taken through a private FileProvider path (`cache/camera/`); the previous photo file is deleted when replaced.
+- Account credentials (e.g. for the delivery app) are **never** stored in FZO, the repository or logs; use a password manager.
+
 ## Planned controls
 - **Access codes in sync (Sprint 8):** never included in list APIs or put into the outbox in clear text; the transport design is still to be decided. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
 - **Images (Sprint 2):** received only through Android's share sheet (`ACTION_SEND`). They are stored in app-private storage, never uploaded automatically, and OCR runs on-device (ML Kit). The app does not read WhatsApp data in any other way.

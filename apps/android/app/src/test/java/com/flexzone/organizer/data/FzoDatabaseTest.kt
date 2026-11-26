@@ -131,6 +131,7 @@ class FzoDatabaseTest {
         }
         migrated.query("SELECT COUNT(*) FROM work_schedule").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
         migrated.query("SELECT access_code_enc, vehicle_label FROM work_schedule").close() // v3 columns exist
+        migrated.query("SELECT COUNT(*) FROM delivery_stop").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) } // v4
         migrated.close()
     }
 }

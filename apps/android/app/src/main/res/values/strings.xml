@@ -125,6 +125,44 @@
     <string name="reference_kind_other">Otro</string>
     <string name="reference_meaning_unconfirmed">Significado sin confirmar</string>
 
+    <!-- Sprint 4: stops, place memory, rules -->
+    <string name="nav_stops">Paradas</string>
+    <string name="stops_title">Paradas de hoy</string>
+    <string name="stops_hint">Importa una captura del itinerario: se lee en el móvil y la captura se borra después. Revisa las direcciones antes de guardar.</string>
+    <string name="stops_import">Importar captura del itinerario</string>
+    <string name="stops_import_review">%1$d paradas leídas. Revisa y completa:</string>
+    <string name="stops_import_nothing">No se encontraron paradas en la imagen. Prueba con otra captura o añádelas a mano.</string>
+    <string name="stops_import_failed">No se pudo leer la imagen.</string>
+    <string name="stops_empty">Aún no hay paradas para hoy.</string>
+    <string name="stops_add_manual">Añadir dirección a mano</string>
+    <string name="notice_urgent">URGENTE</string>
+    <string name="notice_password">CONTRASEÑA</string>
+    <string name="notice_mass">ENTREGA MASIVA</string>
+    <string name="action_go">Ir</string>
+    <string name="action_street_view">Street View</string>
+    <string name="stop_detail_title">Parada %1$d</string>
+    <string name="stop_edit_title">Datos de la parada</string>
+    <string name="stop_address">Dirección</string>
+    <string name="stop_bags">Bolsas (#)</string>
+    <string name="stop_packages">Nº de paquetes</string>
+    <string name="place_photo_title">Foto del sitio</string>
+    <string name="place_photo_none">Aún no tienes foto de esta dirección.</string>
+    <string name="place_photo_take">Hacer foto del portal / buzón</string>
+    <string name="place_photo_replace">Cambiar foto</string>
+    <string name="place_notes">Mis notas de esta dirección</string>
+    <string name="place_notes_save">Guardar notas</string>
+    <plurals name="packages">
+        <item quantity="one">%d paquete</item>
+        <item quantity="other">%d paquetes</item>
+    </plurals>
+    <string name="rules_title">Normas</string>
+    <string name="rules_hint">Tus normas y pasos de actuación. Puedes editarlas cuando cambie el procedimiento.</string>
+    <string name="rules_load_dms">Cargar normas DMS (foto y cliente ausente)</string>
+    <string name="rules_new">Nueva norma</string>
+    <string name="rule_title">Título</string>
+    <string name="rule_body">Texto</string>
+    <string name="rules_edit">Editar</string>
+
     <!-- Common actions -->
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>

@@ -13,6 +13,8 @@ import com.flexzone.organizer.domain.model.WorkSchedule
 import com.flexzone.organizer.domain.model.AccessCodeChange
 import com.flexzone.organizer.domain.model.ReferenceKind
 import com.flexzone.organizer.data.repository.RoomReferenceRepository
+import com.flexzone.organizer.data.repository.StopsRepository
+import com.flexzone.organizer.domain.ocr.StopSuggestion
 import com.flexzone.organizer.data.security.AesGcmCipher
 import javax.crypto.KeyGenerator
 import com.flexzone.organizer.domain.repository.ImageImportResult
@@ -112,6 +114,38 @@ class Sprint2RepositoryTest {
         assertEquals(listOf("A17", "Patio Norte (A-B)"), refs.map { it.label }) // OTHER < YARD by kind
         repo.delete(refs.first().id)
         assertEquals(listOf("Patio Norte (A-B)"), repo.observeAll().first().map { it.label })
+    }
+
+    @Test
+    fun stopsAppendInOrderAndPlaceMemoryIsSharedByAddress() = runTest {
+        val repo = StopsRepository(db.stopsDao(), clock)
+        repo.addAll(today, listOf(StopSuggestion("Calle A 1", "A1", 2, true, false, false), StopSuggestion(" ", null, null, false, false, false)))
+        repo.addAll(today, listOf(StopSuggestion("Calle B 2", null, null, false, true, true)))
+        val stops = repo.observeDay(today).first()
+        assertEquals(listOf(1 to "Calle A 1", 2 to "Calle B 2"), stops.map { it.sequence to it.address }) // blank skipped
+        assertTrue(stops[1].urgent && stops[1].needsPassword)
+        assertTrue(repo.observeDay(today.plusDays(1)).first().isEmpty())
+
+        repo.setPlaceNotes("calle a 1", "Portal por detrás")
+        assertNull(repo.setPlacePhoto("CALLE  A 1", "photo-1"))
+        assertEquals("photo-1", repo.setPlacePhoto("Calle A 1", "photo-2")) // returns the replaced photo
+        val place = repo.observePlace("Calle A 1").first()!!
+        assertEquals("Portal por detrás", place.notes)
+        assertEquals("photo-2", place.photoId)
+
+        repo.delete(stops[0].id)
+        assertEquals(listOf("Calle B 2"), repo.observeDay(today).first().map { it.address })
+    }
+
+    @Test
+    fun rulesAddEditDelete() = runTest {
+        val repo = StopsRepository(db.stopsDao(), clock)
+        repo.addRules(com.flexzone.organizer.ui.stops.DMS_RULES)
+        val rules = repo.observeRules().first()
+        assertEquals(listOf("Cliente no está en casa", "Fotos de entrega"), rules.map { it.title })
+        repo.saveRule(rules[1].copy(body = "Nunca en el felpudo"))
+        repo.deleteRule(rules[0].id)
+        assertEquals(listOf("Nunca en el felpudo"), repo.observeRules().first().map { it.body })
     }
 
     @Test

@@ -37,5 +37,16 @@
                 <data android:mimeType="image/webp" />
             </intent-filter>
         </activity>
+
+        <!-- Sprint 4: camera writes the place photo to a private cache file shared only with the camera app. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

@@ -7,6 +7,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
+import com.flexzone.organizer.ui.stops.RulesRoute
+import com.flexzone.organizer.ui.stops.StopDetailRoute
+import com.flexzone.organizer.ui.stops.StopsRoute
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -46,9 +50,11 @@ enum class TopLevelDestination(val route: String, @StringRes val label: Int, val
     DASHBOARD("dashboard", R.string.nav_dashboard, Icons.Filled.Home),
     SCHEDULE("schedule", R.string.nav_schedule, Icons.Filled.DateRange),
     CHECKLIST("checklist", R.string.nav_checklist, Icons.Filled.CheckCircle),
+    STOPS("stops", R.string.nav_stops, Icons.Filled.Place),
     SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings),
 }
 
+private const val RULES_ROUTE = "rules"
 private const val REFERENCES_ROUTE = "settings/references"
 private const val EDIT_ROUTE = "schedule/edit?${ScheduleEditViewModel.ARG_ID}={id}&${ScheduleEditViewModel.ARG_IMAGE_ID}={imageId}"
 
@@ -131,6 +137,11 @@ fun FzoApp(
                 })
             }
             composable(TopLevelDestination.CHECKLIST.route) { ChecklistRoute() }
+            composable(TopLevelDestination.STOPS.route) {
+                StopsRoute(onOpen = { navController.navigate("stops/$it") }, onOpenRules = { navController.navigate(RULES_ROUTE) })
+            }
+            composable("stops/{id}") { StopDetailRoute(onDone = { navController.popBackStack() }) }
+            composable(RULES_ROUTE) { RulesRoute() }
             composable(TopLevelDestination.SETTINGS.route) { SettingsRoute(onOpenReferences = { navController.navigate(REFERENCES_ROUTE) }) }
             composable(REFERENCES_ROUTE) { ReferencesRoute() }
         }

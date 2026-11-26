@@ -66,6 +66,9 @@ object StorageModule {
     @Provides
     fun provideWarehouseReferenceDao(db: FzoDatabase): WarehouseReferenceDao = db.warehouseReferenceDao()
 
+    @Provides
+    fun provideStopsDao(db: FzoDatabase): com.flexzone.organizer.data.local.StopsDao = db.stopsDao()
+
     /** Injected so tests can control "today" and timestamps. */
     @Provides
     @Singleton

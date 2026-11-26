@@ -1,0 +1,28 @@
+package com.flexzone.organizer.domain.model
+
+import java.time.LocalDate
+
+/**
+ * A delivery stop the user copied (via screenshot OCR or by hand) from their delivery app.
+ * Only the three notices the user asked for are modelled: mass delivery, urgent, password.
+ */
+data class DeliveryStop(
+    val id: String,
+    val workDate: LocalDate,
+    val sequence: Int,
+    val address: String,
+    val bagCodes: String?,
+    val packageCount: Int?,
+    val massDelivery: Boolean,
+    val urgent: Boolean,
+    val needsPassword: Boolean,
+)
+
+/** What the user knows about an address: their own photo of the door/mailbox and notes. */
+data class PlaceInfo(val addressKey: String, val photoId: String?, val notes: String?)
+
+/** Editable rule/procedure note (e.g. DMS photo rules, steps when the customer is absent). */
+data class RuleNote(val id: String, val title: String, val body: String, val position: Int)
+
+/** Same address written with different case/spacing maps to the same place. */
+fun addressKey(address: String): String = address.trim().lowercase().replace(Regex("\\s+"), " ")

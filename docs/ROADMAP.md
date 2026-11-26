@@ -5,7 +5,8 @@
 | 1 | Foundation: monorepo, Android + web shells, theme, Room, DataStore, connection status, OpenAPI, docs, tests | Done (except on-device run) |
 | 2 | Work schedules (manual entry + share-sheet image import, OCR architecture), editable/reorderable checklist | Done (share + ML Kit verified on emulator) |
 | 3 | Yards, parking positions, vehicle assignment, access info (encrypted), configurable references, loading workflow | **In review**: references screen, vehicle field, Keystore-encrypted access code (emulator-verified); loading = checklist steps (D-016) |
-| 4 | Parcels and bags: OCR-assisted capture, manual correction, status, grouping/filtering | Not started |
+| 4 | **Reprioritised (D-019): Paradas**: stops from itinerary screenshots, 3 notices, Google Maps "Ir", place photo/notes, Street View, rules block | **In review**: emulator-verified (OCR on a real photo, Maps, rules); camera photo not tested on device |
+| 4b | Parcels and bags: OCR-assisted capture, status, grouping/filtering | Postponed |
 | 5 | Addresses, coordinates, zone grouping, map (MapLibre + OSM, licensing to be verified) | Not started |
 | 6 | Route optimization with a real engine (GraphHopper / Valhalla evaluation), priorities CRUD, time windows | Not started |
 | 7 | Delivery workflow: delivered / failed / not delivered / pending, notes, summaries | Not started |

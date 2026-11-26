@@ -36,4 +36,12 @@ Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is t
 
 **D-018 — AES-GCM behind a `SecretCipher` interface.** Production uses `KeystoreSecretCipher`. Tests run the same `AesGcmCipher` code with an in-memory key, because Robolectric has no AndroidKeyStore. The real Keystore path was verified on the `FZO_Pixel` emulator.
 
+**D-019 — Sprint 4 reprioritised to "Paradas" by the product owner (2026-11-26).** Scope: stops imported from itinerary screenshots (OCR + review) or typed in; only three notices (Entrega masiva, Urgente, Contraseña); "Ir" via Google Maps navigation; place memory (own photo + notes per address) and a Street View button; an editable rules block seeded with the DMS photo rules and absent-customer steps. Parcel/bag scanning from the original Sprint 4 is postponed.
+
+**D-020 — Navigation through Google Maps intents, no in-app map.** It is free, needs no API key or tile provider, and gives real turn-by-turn navigation. An in-app map (MapLibre) remains a later option.
+
+**D-021 — "Urgente" is mostly manual.** The delivery app shows urgency with an icon that OCR cannot read, so it is only auto-set when the word appears; the user toggles it during review.
+
+**D-022 — FZO does not store third-party account credentials.** Requested on 2026-11-26 and declined: it is a password manager's job, and storing a delivery-account login may break the employer's or Amazon's rules.
+
 **D-010 — Routing engine not chosen.** GraphHopper, Valhalla and OSRM are to be evaluated in Sprint 6 on licensing, offline capability, hosting cost and Spanish OSM data quality. No claim of optimal routing will be made before a real engine has been implemented and tested.
