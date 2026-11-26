@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -86,6 +87,26 @@ class FzoDatabaseTest {
         assertEquals(SyncState.Idle, repo.syncState.first())
     }
 
+    /** A schedule saved under v2 survives the v2→v3 upgrade, with the new columns empty. */
+    @Test
+    fun migratesFromV2ToV3KeepingSchedules() {
+        val name = ApplicationProvider.getApplicationContext<Context>().getDatabasePath("migration-v2.db").absolutePath
+        migrationHelper.createDatabase(name, 2).use { v2 ->
+            v2.execSQL(
+                "INSERT INTO work_schedule (id, work_date, start_time, end_time, assignee, yard_label, position_label, " +
+                    "notes, source_image_id, version, updated_at, deleted_at) " +
+                    "VALUES ('s1', '2026-11-27', '07:30', '15:00', NULL, 'Norte', NULL, NULL, NULL, 1, 1, NULL)",
+            )
+        }
+        migrationHelper.runMigrationsAndValidate(name, 3, true, *FzoMigrations.ALL).use { v3 ->
+            v3.query("SELECT yard_label, access_code_enc FROM work_schedule WHERE id = 's1'").use { c ->
+                c.moveToFirst()
+                assertEquals("Norte", c.getString(0))
+                assertTrue(c.isNull(1))
+            }
+        }
+    }
+
     /**
      * Creates a v1 database (Sprint 1 schema), stores a row, migrates to the current
      * version and validates against the committed schema JSON. Proves no data loss.
@@ -109,6 +130,7 @@ class FzoDatabaseTest {
             assertEquals("keep-me", c.getString(0))
         }
         migrated.query("SELECT COUNT(*) FROM work_schedule").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        migrated.query("SELECT access_code_enc, vehicle_label FROM work_schedule").close() // v3 columns exist
         migrated.close()
     }
 }

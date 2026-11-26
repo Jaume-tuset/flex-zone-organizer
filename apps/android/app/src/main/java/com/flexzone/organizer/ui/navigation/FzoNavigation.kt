@@ -39,6 +39,7 @@ import com.flexzone.organizer.ui.schedule.ScheduleEditRoute
 import com.flexzone.organizer.ui.schedule.ScheduleEditViewModel
 import com.flexzone.organizer.ui.schedule.ScheduleListRoute
 import com.flexzone.organizer.ui.settings.SettingsRoute
+import com.flexzone.organizer.ui.references.ReferencesRoute
 
 /** Top-level destinations. New modules add an entry here and a composable() below. */
 enum class TopLevelDestination(val route: String, @StringRes val label: Int, val icon: ImageVector) {
@@ -48,6 +49,7 @@ enum class TopLevelDestination(val route: String, @StringRes val label: Int, val
     SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings),
 }
 
+private const val REFERENCES_ROUTE = "settings/references"
 private const val EDIT_ROUTE = "schedule/edit?${ScheduleEditViewModel.ARG_ID}={id}&${ScheduleEditViewModel.ARG_IMAGE_ID}={imageId}"
 
 fun scheduleEditRoute(id: String? = null, imageId: String? = null): String =
@@ -129,7 +131,8 @@ fun FzoApp(
                 })
             }
             composable(TopLevelDestination.CHECKLIST.route) { ChecklistRoute() }
-            composable(TopLevelDestination.SETTINGS.route) { SettingsRoute() }
+            composable(TopLevelDestination.SETTINGS.route) { SettingsRoute(onOpenReferences = { navController.navigate(REFERENCES_ROUTE) }) }
+            composable(REFERENCES_ROUTE) { ReferencesRoute() }
         }
     }
 }

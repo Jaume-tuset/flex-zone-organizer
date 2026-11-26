@@ -22,8 +22,14 @@
 - Schedules store no access codes. Yard and position fields are free text and are never interpreted.
 - OCR (ML Kit, bundled model) runs **on-device and offline**. It only fills empty fields, the user confirms before saving, and the recognized text is never logged.
 
+## Controls implemented (Sprint 3)
+- **Access codes encrypted at rest:** AES-256-GCM with a non-exportable key in the Android Keystore (alias `fzo_access_code_v1`) and a fresh IV per value. The column stores only ciphertext; verified on the emulator, where the DB file holds no plaintext code.
+- The code is decrypted **only** when the user taps "Mostrar" in the schedule editor. It is never shown on the dashboard, never logged, and never written to the outbox. The field is masked and has autocorrect off.
+- If the key is lost (app data restored on another device, for example), decryption fails gracefully and the user is asked to type the code again.
+- Known limit: no `FLAG_SECURE` while the code is visible, so screenshots are possible (documented shortcut in code).
+
 ## Planned controls
-- **Access codes (Sprint 3):** encrypted at rest with an AES-GCM key held in the Android Keystore (non-exportable). They are never logged, never included in list APIs and never put into the outbox in clear text. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
+- **Access codes in sync (Sprint 8):** never included in list APIs or put into the outbox in clear text; the transport design is still to be decided. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
 - **Images (Sprint 2):** received only through Android's share sheet (`ACTION_SEND`). They are stored in app-private storage, never uploaded automatically, and OCR runs on-device (ML Kit). The app does not read WhatsApp data in any other way.
 - **Auth (Sprint 8):** short-lived access tokens plus rotating refresh tokens, with tokens stored encrypted with a Keystore key. HTTPS only (a network security config will block cleartext traffic), and login is rate-limited.
 - **Backups (Sprint 9):** an explicit, encrypted, user-initiated design.

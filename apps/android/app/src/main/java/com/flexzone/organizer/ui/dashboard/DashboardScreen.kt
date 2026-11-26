@@ -102,7 +102,7 @@ private fun TodayCard(summary: TodaySummary?) {
                     listOf(InputFormats.format(next.workDate), next.timeRange()).filter { it.isNotEmpty() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodyLarge,
                 )
-                val labels = listOfNotNull(next.yardLabel, next.positionLabel).joinToString(" · ")
+                val labels = listOfNotNull(next.yardLabel, next.positionLabel, next.vehicleLabel).joinToString(" · ")
                 if (labels.isNotEmpty()) Text(labels, style = MaterialTheme.typography.bodyMedium)
             }
             if (summary != null && summary.checklistTotal > 0) {

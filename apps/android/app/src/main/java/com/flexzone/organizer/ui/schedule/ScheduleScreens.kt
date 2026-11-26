@@ -52,6 +52,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flexzone.organizer.R
 import com.flexzone.organizer.domain.model.InputFormats
+import com.flexzone.organizer.domain.model.ReferenceKind
+import com.flexzone.organizer.domain.model.WarehouseReference
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.flexzone.organizer.domain.model.WorkSchedule
 import java.io.File
 import java.time.LocalDate
@@ -135,6 +144,7 @@ fun ScheduleListScreen(schedules: List<WorkSchedule>?, today: LocalDate, onOpen:
 @Composable
 fun ScheduleEditRoute(onDone: () -> Unit, viewModel: ScheduleEditViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val references by viewModel.references.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
     if (!state.loaded) return
     ScheduleEditScreen(
@@ -145,6 +155,9 @@ fun ScheduleEditRoute(onDone: () -> Unit, viewModel: ScheduleEditViewModel = hil
         onSave = viewModel::save,
         onDelete = viewModel::delete,
         onCancel = onDone,
+        references = references,
+        onRevealAccessCode = viewModel::revealAccessCode,
+        onAccessCodeChange = viewModel::editAccessCode,
     )
 }
 
@@ -157,6 +170,9 @@ fun ScheduleEditScreen(
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
+    references: List<WarehouseReference> = emptyList(),
+    onRevealAccessCode: () -> Unit = {},
+    onAccessCodeChange: (String) -> Unit = {},
 ) {
     val f = state.form
     Column(
@@ -191,7 +207,11 @@ fun ScheduleEditScreen(
         }
         Field(stringResource(R.string.field_assignee), f.assignee) { v -> onChange { it.copy(assignee = v) } }
         Field(stringResource(R.string.field_yard), f.yard) { v -> onChange { it.copy(yard = v) } }
+        ReferenceChips(references.filter { it.kind == ReferenceKind.YARD }) { v -> onChange { it.copy(yard = v) } }
         Field(stringResource(R.string.field_position), f.position) { v -> onChange { it.copy(position = v) } }
+        ReferenceChips(references.filter { it.kind != ReferenceKind.YARD }) { v -> onChange { it.copy(position = v) } }
+        Field(stringResource(R.string.field_vehicle), f.vehicle) { v -> onChange { it.copy(vehicle = v) } }
+        AccessCodeField(state, onRevealAccessCode, onAccessCodeChange)
         Text(
             stringResource(R.string.labels_not_interpreted),
             style = MaterialTheme.typography.bodySmall,
@@ -208,6 +228,49 @@ fun ScheduleEditScreen(
             }
         }
     }
+}
+
+/** Tapping a chip copies the user's own label into the field; nothing is interpreted. */
+@Composable
+private fun ReferenceChips(refs: List<WarehouseReference>, onPick: (String) -> Unit) {
+    if (refs.isEmpty()) return
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        refs.forEach { r -> AssistChip(onClick = { onPick(r.label) }, label = { Text(r.label) }) }
+    }
+}
+
+/**
+ * Access code: masked by default, decrypted only after an explicit "Mostrar".
+ * shortcut: no FLAG_SECURE while it is visible, add it if screenshots of codes become a concern.
+ */
+@Composable
+private fun AccessCodeField(state: ScheduleEditState, onReveal: () -> Unit, onChange: (String) -> Unit) {
+    var visible by rememberSaveable { mutableStateOf(false) }
+    val hiddenStored = state.hasStoredAccessCode && !state.accessCodeRevealed
+    OutlinedTextField(
+        value = state.form.accessCode,
+        onValueChange = onChange,
+        label = { Text(stringResource(R.string.field_access_code)) },
+        singleLine = true,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        trailingIcon = {
+            TextButton(onClick = { if (hiddenStored) onReveal(); visible = !visible }) {
+                Text(stringResource(if (visible) R.string.action_hide else R.string.action_show))
+            }
+        },
+        supportingText = {
+            // Placeholders only show while focused, so the "stored" hint lives in the always-visible supporting text.
+            val msg = when {
+                state.accessCodeError -> R.string.access_code_error
+                hiddenStored -> R.string.access_code_stored
+                else -> R.string.access_code_note
+            }
+            Text(stringResource(msg))
+        },
+        isError = state.accessCodeError,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

@@ -15,6 +15,7 @@ import androidx.room.migration.Migration
  * History:
  *  v1 (Sprint 1): sync_outbox
  *  v2 (Sprint 2): work_schedule, checklist_item, checklist_check, shared_image (AutoMigration: new tables only)
+ *  v3 (Sprint 3): warehouse_reference; work_schedule.vehicle_label, .access_code_enc (AutoMigration: additive)
  */
 @Database(
     entities = [
@@ -23,19 +24,21 @@ import androidx.room.migration.Migration
         ChecklistItemEntity::class,
         ChecklistCheckEntity::class,
         SharedImageEntity::class,
+        WarehouseReferenceEntity::class,
     ],
     version = FzoDatabase.VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class FzoDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
     abstract fun workScheduleDao(): WorkScheduleDao
     abstract fun checklistDao(): ChecklistDao
     abstract fun sharedImageDao(): SharedImageDao
+    abstract fun warehouseReferenceDao(): WarehouseReferenceDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "fzo.db"
     }
 }

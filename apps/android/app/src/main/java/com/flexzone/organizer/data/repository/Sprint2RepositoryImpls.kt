@@ -10,6 +10,13 @@ import com.flexzone.organizer.data.local.SharedImageDao
 import com.flexzone.organizer.data.local.SharedImageEntity
 import com.flexzone.organizer.data.local.WorkScheduleDao
 import com.flexzone.organizer.data.local.WorkScheduleEntity
+import com.flexzone.organizer.data.local.WarehouseReferenceDao
+import com.flexzone.organizer.data.local.WarehouseReferenceEntity
+import com.flexzone.organizer.data.security.SecretCipher
+import com.flexzone.organizer.domain.model.AccessCodeChange
+import com.flexzone.organizer.domain.model.ReferenceKind
+import com.flexzone.organizer.domain.model.WarehouseReference
+import com.flexzone.organizer.domain.repository.ReferenceRepository
 import com.flexzone.organizer.domain.model.ChecklistEntry
 import com.flexzone.organizer.domain.model.ChecklistItem
 import com.flexzone.organizer.domain.model.SharedImage
@@ -36,7 +43,12 @@ import kotlinx.coroutines.withContext
 class RoomScheduleRepository @Inject constructor(
     private val dao: WorkScheduleDao,
     private val clock: Clock,
+    private val cipher: SecretCipher,
 ) : ScheduleRepository {
+
+    /** Decrypts only on explicit request; never cached or logged. null when no code is stored. */
+    override suspend fun revealAccessCode(id: String): String? =
+        dao.findAnyById(id)?.accessCodeEnc?.let(cipher::decrypt)
 
     override fun observeAll(): Flow<List<WorkSchedule>> = dao.observeAll().map { list -> list.map { it.toDomain() } }
 
@@ -45,8 +57,13 @@ class RoomScheduleRepository @Inject constructor(
     override fun observeNext(from: LocalDate): Flow<WorkSchedule?> =
         dao.observeNext(from.toString()).map { it?.toDomain() }
 
-    override suspend fun save(schedule: WorkSchedule) {
+    override suspend fun save(schedule: WorkSchedule, accessCode: AccessCodeChange) {
         val previous = dao.findAnyById(schedule.id)
+        val accessCodeEnc = when (accessCode) {
+            AccessCodeChange.Keep -> previous?.accessCodeEnc
+            AccessCodeChange.Clear -> null
+            is AccessCodeChange.Set -> accessCode.code.trim().takeIf { it.isNotEmpty() }?.let(cipher::encrypt)
+        }
         dao.upsert(
             WorkScheduleEntity(
                 id = schedule.id,
@@ -58,6 +75,8 @@ class RoomScheduleRepository @Inject constructor(
                 positionLabel = schedule.positionLabel.clean(),
                 notes = schedule.notes.clean(),
                 sourceImageId = schedule.sourceImageId,
+                vehicleLabel = schedule.vehicleLabel.clean(),
+                accessCodeEnc = accessCodeEnc,
                 version = (previous?.version ?: 0) + 1,
                 updatedAtEpochMs = clock.millis(),
                 deletedAtEpochMs = null,
@@ -82,7 +101,30 @@ internal fun WorkScheduleEntity.toDomain() = WorkSchedule(
     positionLabel = positionLabel,
     notes = notes,
     sourceImageId = sourceImageId,
+    vehicleLabel = vehicleLabel,
+    hasAccessCode = accessCodeEnc != null,
 )
+
+class RoomReferenceRepository @Inject constructor(
+    private val dao: WarehouseReferenceDao,
+    private val clock: Clock,
+) : ReferenceRepository {
+
+    override fun observeAll(): Flow<List<WarehouseReference>> = dao.observeAll().map { list ->
+        list.map { WarehouseReference(it.id, ReferenceKind.valueOf(it.kind), it.label, it.notes) }
+    }
+
+    override suspend fun add(items: List<Triple<ReferenceKind, String, String?>>) {
+        val now = clock.millis()
+        dao.upsertAll(
+            items.mapNotNull { (kind, label, notes) ->
+                label.clean()?.let { WarehouseReferenceEntity(UUID.randomUUID().toString(), kind.name, it, notes.clean(), 1, now, null) }
+            },
+        )
+    }
+
+    override suspend fun delete(id: String) = dao.softDelete(id, clock.millis())
+}
 
 class RoomChecklistRepository @Inject constructor(
     private val dao: ChecklistDao,

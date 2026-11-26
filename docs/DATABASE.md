@@ -1,11 +1,18 @@
 # Database (Android, Room)
 
-File: `fzo.db` · Version: **2** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1,2}.json` (committed).
+File: `fzo.db` · Version: **3** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1,2,3}.json` (committed).
 
 | Version | Sprint | Change | Migration |
 |---|---|---|---|
 | 1 | 1 | `sync_outbox` | — |
 | 2 | 2 | + `work_schedule`, `checklist_item`, `checklist_check`, `shared_image` | `AutoMigration(1→2)` (additive only), tested with data preserved |
+| 3 | 3 | + `warehouse_reference`; `work_schedule` + `vehicle_label`, `access_code_enc` | `AutoMigration(2→3)` (additive only), tested with a v2 schedule preserved |
+
+### `warehouse_reference` (v3)
+`id` TEXT PK · `kind` TEXT `YARD`/`POSITION`/`OTHER` · `label` TEXT (user's own label, never interpreted) · `notes` TEXT NULL · `version` · `updated_at` · `deleted_at`.
+
+### `work_schedule` additions (v3)
+`vehicle_label` TEXT NULL (free text) · `access_code_enc` TEXT NULL = Base64(ivLen ‖ 12-byte IV ‖ AES-256-GCM ciphertext+tag). Never plaintext; see SECURITY.md.
 
 ### `work_schedule` (v2)
 `id` TEXT PK (UUID) · `work_date` TEXT `yyyy-MM-dd` (indexed) · `start_time`/`end_time` TEXT `HH:mm` NULL · `assignee`, `yard_label`, `position_label`, `notes` TEXT NULL (free text, trimmed, blank → NULL, **never interpreted**) · `source_image_id` TEXT NULL · `version` INTEGER · `updated_at` INTEGER · `deleted_at` INTEGER NULL (tombstone).

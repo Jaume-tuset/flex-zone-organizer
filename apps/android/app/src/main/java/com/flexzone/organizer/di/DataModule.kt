@@ -27,6 +27,11 @@ import com.flexzone.organizer.domain.repository.ChecklistRepository
 import com.flexzone.organizer.domain.repository.ScheduleRepository
 import com.flexzone.organizer.domain.repository.SharedImageRepository
 import java.time.Clock
+import com.flexzone.organizer.data.local.WarehouseReferenceDao
+import com.flexzone.organizer.data.repository.RoomReferenceRepository
+import com.flexzone.organizer.data.security.KeystoreSecretCipher
+import com.flexzone.organizer.data.security.SecretCipher
+import com.flexzone.organizer.domain.repository.ReferenceRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -57,6 +62,9 @@ object StorageModule {
 
     @Provides
     fun provideSharedImageDao(db: FzoDatabase): SharedImageDao = db.sharedImageDao()
+
+    @Provides
+    fun provideWarehouseReferenceDao(db: FzoDatabase): WarehouseReferenceDao = db.warehouseReferenceDao()
 
     /** Injected so tests can control "today" and timestamps. */
     @Provides
@@ -102,4 +110,11 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindTextRecognizer(impl: MlKitTextRecognizer): TextRecognizer
+
+    @Binds
+    @Singleton
+    abstract fun bindReferenceRepository(impl: RoomReferenceRepository): ReferenceRepository
+
+    @Binds
+    abstract fun bindSecretCipher(impl: KeystoreSecretCipher): SecretCipher
 }

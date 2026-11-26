@@ -1,6 +1,9 @@
 package com.flexzone.organizer.domain.repository
 
 import android.net.Uri
+import com.flexzone.organizer.domain.model.AccessCodeChange
+import com.flexzone.organizer.domain.model.ReferenceKind
+import com.flexzone.organizer.domain.model.WarehouseReference
 import com.flexzone.organizer.domain.model.ChecklistEntry
 import com.flexzone.organizer.domain.model.ChecklistItem
 import com.flexzone.organizer.domain.model.SharedImage
@@ -15,7 +18,9 @@ interface ScheduleRepository {
     fun observeById(id: String): Flow<WorkSchedule?>
     /** Next schedule on or after [from]. */
     fun observeNext(from: LocalDate): Flow<WorkSchedule?>
-    suspend fun save(schedule: WorkSchedule)
+    suspend fun save(schedule: WorkSchedule, accessCode: AccessCodeChange = AccessCodeChange.Keep)
+    /** Decrypts the stored access code on explicit user request. */
+    suspend fun revealAccessCode(id: String): String?
     /** Soft delete (tombstone) so a future sync can propagate it. */
     suspend fun delete(id: String)
     fun newId(): String
@@ -33,6 +38,13 @@ interface ChecklistRepository {
     /** Moves an item one step; no-op at the edges. */
     suspend fun move(id: String, up: Boolean)
     suspend fun setChecked(date: LocalDate, itemId: String, checked: Boolean)
+}
+
+interface ReferenceRepository {
+    fun observeAll(): Flow<List<WarehouseReference>>
+    /** (kind, label, notes); blank labels are skipped. */
+    suspend fun add(items: List<Triple<ReferenceKind, String, String?>>)
+    suspend fun delete(id: String)
 }
 
 sealed interface ImageImportResult {

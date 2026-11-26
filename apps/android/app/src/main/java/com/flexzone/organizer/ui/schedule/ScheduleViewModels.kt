@@ -3,7 +3,10 @@ package com.flexzone.organizer.ui.schedule
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.flexzone.organizer.domain.model.AccessCodeChange
 import com.flexzone.organizer.domain.model.InputFormats
+import com.flexzone.organizer.domain.model.WarehouseReference
+import com.flexzone.organizer.domain.repository.ReferenceRepository
 import com.flexzone.organizer.domain.model.WorkSchedule
 import com.flexzone.organizer.domain.ocr.ScheduleTextParser
 import com.flexzone.organizer.domain.ocr.TextRecognizer
@@ -42,6 +45,10 @@ data class ScheduleForm(
     val yard: String = "",
     val position: String = "",
     val notes: String = "",
+    val vehicle: String = "",
+    /** Plain text only while the user types or after an explicit "Mostrar"; never persisted as is. */
+    val accessCode: String = "",
+    val accessCodeEdited: Boolean = false,
 )
 
 enum class FormError { DATE, START, END, END_BEFORE_START }
@@ -54,6 +61,9 @@ data class ScheduleEditState(
     val imageId: String? = null,
     val ocrAvailable: Boolean = false,
     val ocr: OcrStatus = OcrStatus.Idle,
+    val hasStoredAccessCode: Boolean = false,
+    val accessCodeRevealed: Boolean = false,
+    val accessCodeError: Boolean = false,
     val saved: Boolean = false,
 )
 
@@ -70,6 +80,7 @@ class ScheduleEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ScheduleRepository,
     private val images: SharedImageRepository,
+    private val referenceRepository: ReferenceRepository,
     private val recognizer: TextRecognizer,
     private val clock: Clock,
 ) : ViewModel() {
@@ -96,7 +107,9 @@ class ScheduleEditViewModel @Inject constructor(
                         yard = existing.yardLabel.orEmpty(),
                         position = existing.positionLabel.orEmpty(),
                         notes = existing.notes.orEmpty(),
+                        vehicle = existing.vehicleLabel.orEmpty(),
                     ),
+                    hasStoredAccessCode = existing.hasAccessCode,
                     imageId = existing.sourceImageId,
                     ocrAvailable = recognizer.isAvailable,
                 )
@@ -119,6 +132,24 @@ class ScheduleEditViewModel @Inject constructor(
     private fun ScheduleForm.withDefaultDate() = if (date.isBlank()) copy(date = defaultDate()) else this
 
     fun imageFile(imageId: String): File = images.fileFor(imageId)
+
+    val references: StateFlow<List<WarehouseReference>> = referenceRepository.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Decrypts the stored code only because the user tapped "Mostrar". */
+    fun revealAccessCode() {
+        val id = existingId ?: return
+        viewModelScope.launch {
+            val code = runCatching { repository.revealAccessCode(id) }.getOrNull()
+            _state.update {
+                if (code == null) it.copy(accessCodeError = true)
+                else it.copy(form = it.form.copy(accessCode = code, accessCodeEdited = false), accessCodeRevealed = true, accessCodeError = false)
+            }
+        }
+    }
+
+    fun editAccessCode(value: String) =
+        _state.update { it.copy(form = it.form.copy(accessCode = value, accessCodeEdited = true), accessCodeRevealed = true) }
 
     fun update(transform: (ScheduleForm) -> ScheduleForm) =
         _state.update { it.copy(form = transform(it.form), errors = emptySet()) }
@@ -180,7 +211,13 @@ class ScheduleEditViewModel @Inject constructor(
                     positionLabel = f.position,
                     notes = f.notes,
                     sourceImageId = _state.value.imageId,
+                    vehicleLabel = f.vehicle,
                 ),
+                when {
+                    !f.accessCodeEdited -> AccessCodeChange.Keep
+                    f.accessCode.isBlank() -> AccessCodeChange.Clear
+                    else -> AccessCodeChange.Set(f.accessCode)
+                },
             )
             _state.update { it.copy(saved = true) }
         }

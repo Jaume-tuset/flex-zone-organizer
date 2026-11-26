@@ -30,4 +30,10 @@ Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is t
 
 **D-015 — Suggested checklist.** The "Cargar pasos sugeridos" button loads the steps the product owner described (prompt §4.2) as editable items. It never runs automatically.
 
+**D-016 — Sprint 3 "loading workflow" = existing checklist steps.** The steps the product owner described ("Cargar bolsas", then "Cargar paquetes sueltos") already exist as editable, ordered checklist items. A separate loading module would invent a procedure; it will be revisited with parcels and bags in Sprint 4.
+
+**D-017 — Warehouse references are suggestions, not validation.** Yard and position stay free text; references only offer chips that copy the user's own label. A17 and N1 are loaded with the note "Significado sin confirmar" because their meaning is undocumented.
+
+**D-018 — AES-GCM behind a `SecretCipher` interface.** Production uses `KeystoreSecretCipher`. Tests run the same `AesGcmCipher` code with an in-memory key, because Robolectric has no AndroidKeyStore. The real Keystore path was verified on the `FZO_Pixel` emulator.
+
 **D-010 — Routing engine not chosen.** GraphHopper, Valhalla and OSRM are to be evaluated in Sprint 6 on licensing, offline capability, hosting cost and Spanish OSM data quality. No claim of optimal routing will be made before a real engine has been implemented and tested.

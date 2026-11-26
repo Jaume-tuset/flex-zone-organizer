@@ -23,6 +23,9 @@ data class WorkScheduleEntity(
     @ColumnInfo(name = "position_label") val positionLabel: String?,
     @ColumnInfo(name = "notes") val notes: String?,
     @ColumnInfo(name = "source_image_id") val sourceImageId: String?,
+    // v3. Free-text vehicle label; access code as Base64(iv||AES-GCM ciphertext), never plaintext.
+    @ColumnInfo(name = "vehicle_label") val vehicleLabel: String? = null,
+    @ColumnInfo(name = "access_code_enc") val accessCodeEnc: String? = null,
     @ColumnInfo(name = "version") val version: Long,
     @ColumnInfo(name = "updated_at") val updatedAtEpochMs: Long,
     @ColumnInfo(name = "deleted_at") val deletedAtEpochMs: Long?,

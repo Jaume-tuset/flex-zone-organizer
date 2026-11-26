@@ -6,8 +6,8 @@ import java.time.LocalTime
 /**
  * A working day confirmed by the user. Labels (yard, position) are free text:
  * the app never interprets warehouse codes such as "A17" or "N1".
- * Access codes are NOT part of this model: they arrive in Sprint 3 with
- * Keystore-backed encryption (docs/SECURITY.md).
+ * The access code itself is NOT part of this model: it is stored encrypted and only
+ * decrypted on explicit request ([hasAccessCode] tells the UI one exists).
  */
 data class WorkSchedule(
     val id: String,
@@ -19,6 +19,8 @@ data class WorkSchedule(
     val positionLabel: String?,
     val notes: String?,
     val sourceImageId: String?,
+    val vehicleLabel: String? = null,
+    val hasAccessCode: Boolean = false,
 )
 
 /** A preparation step. [position] defines the order (0 = first). */

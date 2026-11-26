@@ -3,6 +3,10 @@ package com.flexzone.organizer.ui
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import com.flexzone.organizer.domain.model.WorkSchedule
+import com.flexzone.organizer.domain.model.AccessCodeChange
+import com.flexzone.organizer.domain.model.ReferenceKind
+import com.flexzone.organizer.domain.model.WarehouseReference
+import com.flexzone.organizer.domain.repository.ReferenceRepository
 import com.flexzone.organizer.domain.ocr.OcrText
 import com.flexzone.organizer.domain.ocr.TextRecognizer
 import com.flexzone.organizer.domain.repository.ImageImportResult
@@ -40,7 +44,12 @@ class ScheduleEditViewModelTest {
         override fun observeAll(): Flow<List<WorkSchedule>> = store.map { it.values.toList() }
         override fun observeById(id: String): Flow<WorkSchedule?> = store.map { it[id] }
         override fun observeNext(from: java.time.LocalDate): Flow<WorkSchedule?> = store.map { null }
-        override suspend fun save(schedule: WorkSchedule) { store.value = store.value + (schedule.id to schedule) }
+        var lastAccessCode: AccessCodeChange? = null
+        override suspend fun save(schedule: WorkSchedule, accessCode: AccessCodeChange) {
+            lastAccessCode = accessCode
+            store.value = store.value + (schedule.id to schedule)
+        }
+        override suspend fun revealAccessCode(id: String): String? = null
         override suspend fun delete(id: String) { store.value = store.value - id }
         override fun newId(): String = "new-id"
     }
@@ -49,6 +58,12 @@ class ScheduleEditViewModelTest {
         override suspend fun import(uri: Uri, declaredMimeType: String?) = ImageImportResult.ReadError
         override fun fileFor(imageId: String) = File(imageId)
         override suspend fun delete(imageId: String) = Unit
+    }
+
+    private object FakeReferences : ReferenceRepository {
+        override fun observeAll(): Flow<List<WarehouseReference>> = MutableStateFlow(emptyList())
+        override suspend fun add(items: List<Triple<ReferenceKind, String, String?>>) = Unit
+        override suspend fun delete(id: String) = Unit
     }
 
     private class FakeRecognizer(private val text: String?) : TextRecognizer {
@@ -66,7 +81,7 @@ class ScheduleEditViewModelTest {
     private fun vm(recognizer: TextRecognizer, imageId: String?, repo: ScheduleRepository = FakeSchedules()) =
         ScheduleEditViewModel(
             SavedStateHandle(mapOf(ScheduleEditViewModel.ARG_IMAGE_ID to imageId.orEmpty())),
-            repo, FakeImages, recognizer, clock,
+            repo, FakeImages, FakeReferences, recognizer, clock,
         )
 
     @Test
@@ -123,5 +138,20 @@ class ScheduleEditViewModelTest {
         assertEquals(LocalTime.of(7, 30), saved.startTime)
         assertEquals("Norte A-B", saved.yardLabel)
         assertEquals("img", saved.sourceImageId)
+        assertEquals(AccessCodeChange.Keep, repo.lastAccessCode) // untouched field never overwrites the code
+    }
+
+    @Test
+    fun typedAccessCodeIsSentForEncryptionAndClearingRemovesIt() {
+        val repo = FakeSchedules()
+        val vm = vm(FakeRecognizer("07:30 - 15:00"), null, repo)
+        vm.editAccessCode(" 4821 ")
+        vm.save()
+        assertEquals(AccessCodeChange.Set(" 4821 "), repo.lastAccessCode)
+
+        val vm2 = vm(FakeRecognizer("x"), null, repo)
+        vm2.editAccessCode("")
+        vm2.save()
+        assertEquals(AccessCodeChange.Clear, repo.lastAccessCode)
     }
 }

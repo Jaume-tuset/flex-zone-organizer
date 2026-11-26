@@ -10,6 +10,11 @@ import com.flexzone.organizer.data.repository.FileSharedImageRepository
 import com.flexzone.organizer.data.repository.RoomChecklistRepository
 import com.flexzone.organizer.data.repository.RoomScheduleRepository
 import com.flexzone.organizer.domain.model.WorkSchedule
+import com.flexzone.organizer.domain.model.AccessCodeChange
+import com.flexzone.organizer.domain.model.ReferenceKind
+import com.flexzone.organizer.data.repository.RoomReferenceRepository
+import com.flexzone.organizer.data.security.AesGcmCipher
+import javax.crypto.KeyGenerator
 import com.flexzone.organizer.domain.repository.ImageImportResult
 import java.io.File
 import java.time.Clock
@@ -50,7 +55,7 @@ class Sprint2RepositoryTest {
 
     @Test
     fun scheduleSaveUpdateAndSoftDelete() = runTest {
-        val repo = RoomScheduleRepository(db.workScheduleDao(), clock)
+        val repo = RoomScheduleRepository(db.workScheduleDao(), clock, testCipher())
         repo.save(schedule("a", today.plusDays(1)))
         repo.save(schedule("b", today.minusDays(1)))
 
@@ -68,6 +73,45 @@ class Sprint2RepositoryTest {
         assertNull(repo.observeNext(today).first())
         // Tombstone kept for future sync.
         assertTrue(db.workScheduleDao().findAnyById("a")?.deletedAtEpochMs != null)
+    }
+
+    @Test
+    fun accessCodeIsStoredEncryptedAndOnlyRevealedOnRequest() = runTest {
+        val repo = RoomScheduleRepository(db.workScheduleDao(), clock, testCipher())
+        repo.save(schedule("a", today), AccessCodeChange.Set(" 4821# "))
+        val raw = db.workScheduleDao().findAnyById("a")!!.accessCodeEnc!!
+        assertFalse(raw.contains("4821")) // never plaintext at rest
+        assertTrue(repo.observeAll().first().single().hasAccessCode)
+        assertEquals("4821#", repo.revealAccessCode("a"))
+
+        repo.save(schedule("a", today, yard = "Sur")) // default Keep
+        assertEquals("4821#", repo.revealAccessCode("a"))
+
+        repo.save(schedule("a", today), AccessCodeChange.Clear)
+        assertNull(repo.revealAccessCode("a"))
+        assertFalse(repo.observeAll().first().single().hasAccessCode)
+    }
+
+    @Test
+    fun cipherUsesFreshIvAndRejectsTamperedData() {
+        val cipher = testCipher()
+        val a = cipher.encrypt("1234")
+        assertTrue(a != cipher.encrypt("1234")) // random IV per value
+        assertEquals("1234", cipher.decrypt(a))
+        val bytes = android.util.Base64.decode(a, android.util.Base64.NO_WRAP)
+        bytes[bytes.size - 1] = (bytes.last() + 1).toByte()
+        val tampered = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        assertTrue(runCatching { cipher.decrypt(tampered) }.isFailure) // GCM tag check
+    }
+
+    @Test
+    fun referencesAddSkipBlankAndSoftDelete() = runTest {
+        val repo = RoomReferenceRepository(db.warehouseReferenceDao(), clock)
+        repo.add(listOf(Triple(ReferenceKind.YARD, " Patio Norte (A-B) ", null), Triple(ReferenceKind.OTHER, "  ", null), Triple(ReferenceKind.OTHER, "A17", "Significado sin confirmar")))
+        val refs = repo.observeAll().first()
+        assertEquals(listOf("A17", "Patio Norte (A-B)"), refs.map { it.label }) // OTHER < YARD by kind
+        repo.delete(refs.first().id)
+        assertEquals(listOf("Patio Norte (A-B)"), repo.observeAll().first().map { it.label })
     }
 
     @Test
@@ -118,4 +162,10 @@ class Sprint2RepositoryTest {
         assertFalse(stored.exists())
         assertNull(db.sharedImageDao().find(image.id))
     }
+}
+
+/** Real AES-GCM code path with an in-memory key (AndroidKeyStore is unavailable under Robolectric). */
+private fun testCipher(): AesGcmCipher {
+    val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    return AesGcmCipher { key }
 }

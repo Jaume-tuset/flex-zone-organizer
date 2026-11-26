@@ -105,6 +105,26 @@
         <item>Iniciar navegación a la primera entrega</item>
     </string-array>
 
+    <!-- Sprint 3: vehicle, access code, references -->
+    <string name="field_vehicle">Furgoneta / matrícula</string>
+    <string name="field_access_code">Código de acceso</string>
+    <string name="access_code_stored">Hay un código guardado (oculto). Pulsa Mostrar para verlo.</string>
+    <string name="access_code_note">Se guarda cifrado en el dispositivo y solo se muestra si pulsas Mostrar.</string>
+    <string name="access_code_error">No se pudo descifrar el código. Vuelve a escribirlo.</string>
+    <string name="action_show">Mostrar</string>
+    <string name="action_hide">Ocultar</string>
+    <string name="settings_references">Referencias de almacén</string>
+    <string name="references_title">Referencias de almacén</string>
+    <string name="references_hint">Patios, posiciones y códigos tal como los usas. Aparecen como sugerencias al editar un horario; la app no interpreta su significado.</string>
+    <string name="references_add_known">Cargar referencias conocidas</string>
+    <string name="references_new">Nueva referencia</string>
+    <string name="reference_label">Nombre o código</string>
+    <string name="reference_notes">Notas (qué sabes de ella)</string>
+    <string name="reference_kind_yard">Patio</string>
+    <string name="reference_kind_position">Posición</string>
+    <string name="reference_kind_other">Otro</string>
+    <string name="reference_meaning_unconfirmed">Significado sin confirmar</string>
+
     <!-- Common actions -->
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
