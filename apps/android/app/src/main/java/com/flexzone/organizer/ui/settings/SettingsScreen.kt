@@ -58,9 +58,9 @@ class SettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun SettingsRoute(onOpenReferences: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(onOpenReferences: () -> Unit = {}, onOpenSecureNotes: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
-    SettingsScreen(themeMode = mode, onThemeModeSelected = viewModel::onThemeModeSelected, onOpenReferences = onOpenReferences)
+    SettingsScreen(themeMode = mode, onThemeModeSelected = viewModel::onThemeModeSelected, onOpenReferences = onOpenReferences, onOpenSecureNotes = onOpenSecureNotes)
 }
 
 @StringRes
@@ -76,6 +76,7 @@ fun SettingsScreen(
     onThemeModeSelected: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     onOpenReferences: () -> Unit = {},
+    onOpenSecureNotes: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -115,6 +116,9 @@ fun SettingsScreen(
         }
         androidx.compose.material3.OutlinedButton(onClick = onOpenReferences, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.settings_references))
+        }
+        androidx.compose.material3.OutlinedButton(onClick = onOpenSecureNotes) {
+            Text(stringResource(R.string.settings_secure_notes))
         }
         Text(
             stringResource(R.string.settings_about),

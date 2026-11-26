@@ -142,7 +142,8 @@ fun FzoApp(
             }
             composable("stops/{id}") { StopDetailRoute(onDone = { navController.popBackStack() }) }
             composable(RULES_ROUTE) { RulesRoute() }
-            composable(TopLevelDestination.SETTINGS.route) { SettingsRoute(onOpenReferences = { navController.navigate(REFERENCES_ROUTE) }) }
+            composable(TopLevelDestination.SETTINGS.route) { SettingsRoute(onOpenReferences = { navController.navigate(REFERENCES_ROUTE) }, onOpenSecureNotes = { navController.navigate("settings/secure-notes") }) }
+            composable("settings/secure-notes") { com.flexzone.organizer.ui.settings.SecureNotesRoute() }
             composable(REFERENCES_ROUTE) { ReferencesRoute() }
         }
     }

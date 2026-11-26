@@ -1,11 +1,12 @@
 # Database (Android, Room)
 
-File: `fzo.db` · Version: **5** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1..5}.json` (committed).
+File: `fzo.db` · Version: **6** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1..6}.json` (committed).
 
 | Version | Sprint | Change | Migration |
 |---|---|---|---|
 | 1 | 1 | `sync_outbox` | — |
 | 2 | 2 | + `work_schedule`, `checklist_item`, `checklist_check`, `shared_image` | `AutoMigration(1→2)` (additive only), tested with data preserved |
+| 6 | 6 | + `secure_note` (`id`, `title`, `body_enc` = AES-GCM ciphertext, `updated_at`; hard delete, never synced) | `AutoMigration(5→6)` |
 | 5 | 5 | `delivery_stop` + `status` (`PENDING`/`DELIVERED`/`NOT_DELIVERED`, default `PENDING`) | `AutoMigration(4→5)`, tested: v4 stops come out `PENDING` |
 | 4 | 4 | + `delivery_stop`, `place_info`, `rule_note` | `AutoMigration(3→4)` (new tables), migration test covers 1→4 |
 | 3 | 3 | + `warehouse_reference`; `work_schedule` + `vehicle_label`, `access_code_enc` | `AutoMigration(2→3)` (additive only), tested with a v2 schedule preserved |

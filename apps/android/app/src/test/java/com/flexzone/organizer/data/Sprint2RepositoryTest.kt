@@ -151,6 +151,18 @@ class Sprint2RepositoryTest {
     }
 
     @Test
+    fun secureNotesAreEncryptedAndHardDeleted() = runTest {
+        val repo = com.flexzone.organizer.data.repository.SecureNotesRepository(db.secureNoteDao(), testCipher(), clock)
+        repo.save(null, "Cuenta de prueba", "usuario-ficticio / clave-ficticia-123")
+        val (id, title) = repo.observeTitles().first().single()
+        assertEquals("Cuenta de prueba", title)
+        assertFalse(db.secureNoteDao().find(id)!!.bodyEnc.contains("ficticia")) // never plaintext at rest
+        assertEquals("usuario-ficticio / clave-ficticia-123", repo.reveal(id))
+        repo.delete(id)
+        assertNull(db.secureNoteDao().find(id)) // no tombstone left
+    }
+
+    @Test
     fun rulesAddEditDelete() = runTest {
         val repo = StopsRepository(db.stopsDao(), clock)
         repo.addRules(com.flexzone.organizer.ui.stops.DMS_RULES)

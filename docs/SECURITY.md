@@ -35,6 +35,11 @@
 - Place photos are taken through a private FileProvider path (`cache/camera/`); the previous photo file is deleted when replaced.
 - Account credentials (e.g. for the delivery app) are **never** stored in FZO, the repository or logs; use a password manager.
 
+## Controls implemented (Sprint 6: private notes)
+- `secure_note.body_enc` uses the same Keystore AES-GCM cipher as access codes; titles are plain so they can be listed.
+- The notes screen sets `FLAG_SECURE` (screenshots/recents blank; verified on the emulator); "Copiar" marks the clip sensitive on Android 13+.
+- Delete is a hard delete (no tombstone); notes are local only and excluded from backups.
+
 ## Planned controls
 - **Access codes in sync (Sprint 8):** never included in list APIs or put into the outbox in clear text; the transport design is still to be decided. Encrypting the whole database (e.g. SQLCipher) will be evaluated against its cost before personal data arrives (Sprint 4–5).
 - **Images (Sprint 2):** received only through Android's share sheet (`ACTION_SEND`). They are stored in app-private storage, never uploaded automatically, and OCR runs on-device (ML Kit). The app does not read WhatsApp data in any other way.

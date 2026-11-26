@@ -175,6 +175,15 @@
     <string name="not_delivered_confirm">Marcar no entregada</string>
     <string name="dashboard_stops_today">Paradas de hoy: %1$d/%2$d entregadas</string>
 
+    <!-- Sprint 6: private notes -->
+    <string name="settings_secure_notes">Notas privadas</string>
+    <string name="secure_notes_title">Notas privadas</string>
+    <string name="secure_notes_hint">Se guardan cifradas solo en este móvil y no se sincronizan. Ocultas hasta que pulsas Mostrar; en esta pantalla no se permiten capturas. Para contraseñas, lo más seguro sigue siendo un gestor de contraseñas.</string>
+    <string name="secure_notes_new">Nueva nota privada</string>
+    <string name="secure_note_body">Contenido (se guarda cifrado)</string>
+    <string name="secure_note_error">No se pudo descifrar esta nota.</string>
+    <string name="action_copy">Copiar</string>
+
     <!-- Common actions -->
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>

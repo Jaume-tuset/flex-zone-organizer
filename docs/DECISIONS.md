@@ -42,7 +42,7 @@ Verification limit: ML Kit cannot run under Robolectric. The ViewModel flow is t
 
 **D-021 — "Urgente" is mostly manual.** The delivery app shows urgency with an icon that OCR cannot read, so it is only auto-set when the word appears; the user toggles it during review.
 
-**D-022 — FZO does not store third-party account credentials.** Requested on 2026-11-26 and declined: it is a password manager's job, and storing a delivery-account login may break the employer's or Amazon's rules.
+**D-022 (revised 2026-11-26) — Private notes instead of stored credentials.** The product owner wants their delivery-app login available offline. FZO now has "Notas privadas": the body is AES-GCM encrypted with the Keystore key, hidden until "Mostrar", copied as a sensitive clip, screenshots blocked (FLAG_SECURE), hard-deleted, never synced. The **user types the content on the phone**; credentials are never written into code, the repository, docs or logs. A password manager remains the recommended option, and storing employer logins may conflict with company or Amazon policy.
 
 **D-023 — Delivery status is manual and never reschedules (Sprint 5, from the roadmap's delivery workflow).** Three states only: pending, delivered, not delivered. FZO records what the user marks; it does not change the delivery app's records or create new attempts. Marking "No entregada" first shows the user's own "cliente no está" rule (from Normas) as a reminder. "Cancelada" and failure reasons are left out until needed.
 

@@ -18,6 +18,7 @@ import androidx.room.migration.Migration
  *  v3 (Sprint 3): warehouse_reference; work_schedule.vehicle_label, .access_code_enc (AutoMigration: additive)
  *  v4 (Sprint 4): delivery_stop, place_info, rule_note (AutoMigration: new tables only)
  *  v5 (Sprint 5): delivery_stop.status (AutoMigration: column with default PENDING)
+ *  v6 (Sprint 6): secure_note (AutoMigration: new table)
  */
 @Database(
     entities = [
@@ -30,10 +31,11 @@ import androidx.room.migration.Migration
         DeliveryStopEntity::class,
         PlaceInfoEntity::class,
         RuleNoteEntity::class,
+        SecureNoteEntity::class,
     ],
     version = FzoDatabase.VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
 )
 abstract class FzoDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
@@ -42,9 +44,10 @@ abstract class FzoDatabase : RoomDatabase() {
     abstract fun sharedImageDao(): SharedImageDao
     abstract fun warehouseReferenceDao(): WarehouseReferenceDao
     abstract fun stopsDao(): StopsDao
+    abstract fun secureNoteDao(): SecureNoteDao
 
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
         const val NAME = "fzo.db"
     }
 }
