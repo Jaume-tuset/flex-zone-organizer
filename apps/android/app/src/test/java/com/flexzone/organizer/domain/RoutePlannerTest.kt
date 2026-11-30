@@ -86,11 +86,24 @@ class RoutePlannerTest {
     }
 
     @Test
-    fun `shops with hours go before mass deliveries`() {
+    fun `mass deliveries first, then shops by closing time`() {
         val mass = stop("Calle Mass 1", 39.4700, -0.3760).copy(massDelivery = true)
-        val shop = stop("Calle Perfumeria 5", 39.4900, -0.3760)
-        val order = RoutePlanner.plan(listOf(mass, shop)).order
-        assertEquals(listOf(shop, mass), order)
+        val late = stop("Calle Perfumeria 5", 39.4900, -0.3760).copy(shopHours = "09:00-20:00")
+        val early = stop("Calle Panaderia 7", 39.4900, -0.3800).copy(shopHours = "08:00-14:00")
+        val order = RoutePlanner.plan(listOf(late, mass, early)).order
+        assertEquals(listOf(mass, early, late), order)
+    }
+
+    /** Real case: two numbers on the same street, several streets apart, with small alleys between them. */
+    @Test
+    fun `small streets between two addresses are visited on the way, not after`() {
+        val from = stop("Calle Emilio Baro 23", 39.4700, -0.3760)
+        val to = stop("Calle Emilio Baro 82", 39.4740, -0.3760)
+        val alley = stop("Callejuela Sin Nombre 4", 39.4720, -0.3760)
+        val far = stop("Calle Lejos 1", 39.4900, -0.3760)
+        val order = RoutePlanner.plan(listOf(from, far, to, alley)).order
+        val idx = order.indexOf(alley)
+        assertTrue(idx > order.indexOf(from) && idx < order.indexOf(to))
     }
 
     @Test

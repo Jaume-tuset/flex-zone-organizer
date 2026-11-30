@@ -55,22 +55,24 @@ object RoutePlanner {
         val start = if (startLat != null && startLng != null) startLat to startLng else null
 
         val clusters = cluster(located)
-        // Urgent (time window) first: a deadline beats any fixed priority. Then HUB, shops with
-        // hours (they must be reached inside their hours), mass deliveries, and the rest.
+        // Mass deliveries first. Then shops with hours, closest closing time first (they often sit
+        // in the urgent block). Then urgent, HUB, and the rest by zone.
         val tiers = clusters.groupBy { c ->
             when {
-                c.any { it.urgent } -> 0
-                c.any { it.hub } -> 1
-                c.any { needsHours(it) } -> 2
-                c.any { it.massDelivery } -> 3
+                c.any { it.massDelivery } -> 0
+                c.any { needsHours(it) } -> 1
+                c.any { it.urgent } -> 2
+                c.any { it.hub } -> 3
                 else -> 4
             }
-        }.toSortedMap().values
+        }.toSortedMap()
 
         var cur = start
         val parkings = mutableListOf<Parking>()
-        for (tier in tiers) {
-            val route = bySector(tier.map { toParking(it) }, cur)
+        for ((key, tier) in tiers) {
+            val spots = tier.map { toParking(it) }
+            val route = if (key == 1) spots.sortedWith(compareBy({ closingMinutes(it) }, { openingMinutes(it) }))
+            else bySector(spots, cur)
             parkings += route
             cur = pos(route.last().parkAt)
         }
@@ -134,19 +136,43 @@ object RoutePlanner {
      * shortcut: no 2-opt inside a sector, so driving can be a little longer than optimal.
      */
     private fun bySector(spots: List<Parking>, start: Pair<Double, Double>?): List<Parking> {
-        val groups = spots.groupBy { sectorOf(pos(it.parkAt).first, pos(it.parkAt).second) }.values
-            .map { g -> g.sortedWith(compareBy({ streetOf(it.parkAt.address) }, { houseNumber(it.parkAt.address) })) }
-        val left = groups.toMutableList()
+        val left = spots.groupBy { sectorOf(pos(it.parkAt).first, pos(it.parkAt).second) }.values.toMutableList()
         val out = mutableListOf<Parking>()
         var cur = start ?: pos(left.first().first().parkAt)
         while (left.isNotEmpty()) {
             val next = left.minBy { g -> haversineKm(cur, centroid(g)) }
-            out += next
             left -= next
-            cur = pos(next.last().parkAt)
+            val walk = walkNearest(next, cur)
+            out += walk
+            cur = pos(walk.last().parkAt)
         }
         return out
     }
+
+    /** Inside a zone: always the nearest spot next, so the small streets between two addresses are covered on the way. */
+    private fun walkNearest(group: List<Parking>, from: Pair<Double, Double>): List<Parking> {
+        val left = group.toMutableList()
+        val out = mutableListOf<Parking>()
+        var cur = from
+        while (left.isNotEmpty()) {
+            val n = left.minBy { haversineKm(cur, pos(it.parkAt)) }
+            out += n
+            left -= n
+            cur = pos(n.parkAt)
+        }
+        return out
+    }
+
+    /** Opening hours typed for the day, e.g. "09:00-14:00" → (540, 840) in minutes. */
+    private fun hoursRange(text: String?): Pair<Int, Int>? =
+        Regex("""(\d{1,2})[:.h](\d{2})\s*[-–]\s*(\d{1,2})[:.h](\d{2})""").find(text.orEmpty())?.let { m ->
+            val (a, b, c, d) = m.destructured
+            (a.toInt() * 60 + b.toInt()) to (c.toInt() * 60 + d.toInt())
+        }
+
+    /** Earlier closing first; shops without hours go last. */
+    private fun closingMinutes(p: Parking): Int = p.stops.firstNotNullOfOrNull { hoursRange(it.shopHours)?.second } ?: Int.MAX_VALUE
+    private fun openingMinutes(p: Parking): Int = p.stops.firstNotNullOfOrNull { hoursRange(it.shopHours)?.first } ?: Int.MAX_VALUE
 
     fun haversineKm(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
         val dLat = Math.toRadians(b.first - a.first)
