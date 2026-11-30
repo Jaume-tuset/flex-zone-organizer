@@ -94,6 +94,13 @@ class RoutePlannerTest {
         assertEquals(listOf(mass, early, late), order)
     }
 
+    @Test
+    fun `voice command matches reordena in any case and inside a sentence`() {
+        assertTrue(com.flexzone.organizer.ui.stops.isReorderCommand(listOf("Reordena")))
+        assertTrue(com.flexzone.organizer.ui.stops.isReorderCommand(listOf("ok, reordena ahora")))
+        assertFalse(com.flexzone.organizer.ui.stops.isReorderCommand(listOf("pedido urgente")))
+    }
+
     /** Real case: two numbers on the same street, several streets apart, with small alleys between them. */
     @Test
     fun `small streets between two addresses are visited on the way, not after`() {

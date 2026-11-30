@@ -184,6 +184,10 @@
     <string name="secure_note_error">No se pudo descifrar esta nota.</string>
     <string name="action_copy">Copiar</string>
 
+    <!-- Sprint 9: voice command -->
+    <string name="voice_reorder">Reordenar por voz</string>
+    <string name="voice_prompt">Di: reordena</string>
+
     <!-- Sprint 8: shops, joint orders -->
     <string name="action_separate">Separar del grupo</string>
     <string name="action_regroup">Volver a agrupar</string>

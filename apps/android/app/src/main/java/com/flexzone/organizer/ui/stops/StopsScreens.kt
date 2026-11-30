@@ -121,6 +121,11 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
     var byStreet by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val voicePrompt = stringResource(R.string.voice_prompt)
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val said = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS).orEmpty()
+        if (isReorderCommand(said)) viewModel.reorder(context)
+    }
     var manual by rememberSaveable { mutableStateOf("") }
 
     LazyColumn(Modifier.fillMaxSize().testTag(STOPS_TAG), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -128,6 +133,14 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
             Row {
                 Text(stringResource(R.string.stops_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
                 TextButton(onClick = onOpenRules) { Text(stringResource(R.string.rules_title)) }
+                TextButton(onClick = {
+                    voice.launch(
+                        android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, voicePrompt),
+                    )
+                }) { Text(stringResource(R.string.voice_reorder)) }
             }
             Text(stringResource(R.string.stops_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val list = stops.orEmpty()

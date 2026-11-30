@@ -103,6 +103,17 @@ class StopsViewModel @Inject constructor(
         }
     }
 
+    /** Voice "reordena": geocodes missing addresses, plans again and renumbers the day's stops. */
+    fun reorder(context: Context) = viewModelScope.launch {
+        stops.value.orEmpty().filter { it.lat == null && it.status == StopStatus.PENDING }.forEach { s ->
+            geocode(context, s.address)?.let { (lat, lng) -> repository.setLocation(s.id, lat, lng) }
+        }
+        val fresh = repository.observeDay(today).first()
+        val p = RoutePlanner.plan(fresh)
+        val done = fresh.filter { it.status != StopStatus.PENDING }
+        repository.applyOrder((done + p.order + p.withoutLocation).map { it.id })
+    }
+
     fun applyPlan() {
         val p = (_plan.value as? PlanState.Ready)?.plan ?: return
         val done = stops.value.orEmpty().filter { it.status != StopStatus.PENDING }
@@ -186,6 +197,9 @@ class StopDetailViewModel @Inject constructor(
 fun navigateIntent(address: String): Intent =
     Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(address)))
         .setPackage("com.google.android.apps.maps")
+
+/** True when the speech result contains the command "reordena" (any case, any surrounding words). */
+fun isReorderCommand(said: List<String>): Boolean = said.any { it.lowercase().contains("reordena") }
 
 /** Opens a Google search for the shop's hours; the app cannot read them itself (no free API). */
 fun hoursSearchIntent(stop: DeliveryStop): Intent =
