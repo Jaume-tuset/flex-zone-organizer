@@ -107,6 +107,27 @@ class FzoDatabaseTest {
         }
     }
 
+    /** Stops saved under v7 keep their data in the v8 upgrade; the new columns start empty. */
+    @Test
+    fun migratesFromV7ToV8KeepingStops() {
+        val name = ApplicationProvider.getApplicationContext<Context>().getDatabasePath("migration-v7.db").absolutePath
+        migrationHelper.createDatabase(name, 7).use { v7 ->
+            v7.execSQL(
+                "INSERT INTO delivery_stop (id, work_date, sequence, address, bag_codes, package_count, mass_delivery, urgent, " +
+                    "needs_password, version, updated_at, deleted_at, status, hub, business_hours) VALUES " +
+                    "('s7', '2026-11-26', 1, 'Calle A 1', 'A1', 2, 0, 0, 1, 1, 1, NULL, 'PENDING', 0, 0)",
+            )
+        }
+        migrationHelper.runMigrationsAndValidate(name, 8, true, *FzoMigrations.ALL).use { v8 ->
+            v8.query("SELECT address, separate, shop_hours FROM delivery_stop WHERE id = 's7'").use { c ->
+                c.moveToFirst()
+                assertEquals("Calle A 1", c.getString(0))
+                assertEquals(0, c.getInt(1))
+                assertTrue(c.isNull(2))
+            }
+        }
+    }
+
     /** Stops saved under v4 come out of the v5 upgrade as PENDING. */
     @Test
     fun migratesFromV4ToV5DefaultingStatusToPending() {

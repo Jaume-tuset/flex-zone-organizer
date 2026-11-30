@@ -1,11 +1,12 @@
 # Database (Android, Room)
 
-File: `fzo.db` · Version: **7** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1..7}.json` (committed).
+File: `fzo.db` · Version: **8** · Exported schemas: `apps/android/app/schemas/com.flexzone.organizer.data.local.FzoDatabase/{1..8}.json` (committed).
 
 | Version | Sprint | Change | Migration |
 |---|---|---|---|
 | 1 | 1 | `sync_outbox` | — |
 | 2 | 2 | + `work_schedule`, `checklist_item`, `checklist_check`, `shared_image` | `AutoMigration(1→2)` (additive only), tested with data preserved |
+| 8 | 8 | `delivery_stop` + `separate` (user split from a joint group), `shop_hours` (user-typed hours) | `AutoMigration(7→8)`, tested with a v7 stop kept |
 | 7 | 7 | `delivery_stop` + `hub`, `business_hours`, `instruction`, `recipient` (erased after its day), `lat`, `lng` (geocoded on demand) | `AutoMigration(6→7)` |
 | 6 | 6 | + `secure_note` (`id`, `title`, `body_enc` = AES-GCM ciphertext, `updated_at`; hard delete, never synced) | `AutoMigration(5→6)` |
 | 5 | 5 | `delivery_stop` + `status` (`PENDING`/`DELIVERED`/`NOT_DELIVERED`, default `PENDING`) | `AutoMigration(4→5)`, tested: v4 stops come out `PENDING` |

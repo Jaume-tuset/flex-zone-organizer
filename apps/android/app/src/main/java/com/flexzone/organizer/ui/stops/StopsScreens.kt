@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import com.flexzone.organizer.domain.model.StopStatus
 import com.flexzone.organizer.domain.model.addressKey
+import com.flexzone.organizer.domain.model.needsHours
 import com.flexzone.organizer.domain.model.streetOf
 import com.flexzone.organizer.domain.route.RoutePlanner
 import androidx.compose.material3.Card
@@ -185,6 +186,7 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
                 onDelivered = { viewModel.setStatus(s.id, StopStatus.DELIVERED) },
                 onNotDelivered = { confirmNotDelivered = s.id },
                 onUndo = { viewModel.setStatus(s.id, StopStatus.PENDING) },
+                onSeparate = { viewModel.setSeparate(s.id, !s.separate) },
             )
         }
         item {
@@ -199,7 +201,7 @@ fun StopsRoute(onOpen: (String) -> Unit, onOpenRules: () -> Unit, viewModel: Sto
 @Composable
 private fun StopCard(
     s: DeliveryStop, joint: Int, onOpen: () -> Unit, onGo: () -> Unit, onStreetView: () -> Unit,
-    onDelivered: () -> Unit, onNotDelivered: () -> Unit, onUndo: () -> Unit,
+    onDelivered: () -> Unit, onNotDelivered: () -> Unit, onUndo: () -> Unit, onSeparate: () -> Unit,
 ) {
     val done = s.status != StopStatus.PENDING
     Card(Modifier.fillMaxWidth().alpha(if (done) 0.6f else 1f).clickable(onClick = onOpen), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -221,7 +223,7 @@ private fun StopCard(
                 }
                 return@Column
             }
-            NoticeBadges(s.massDelivery, s.urgent, s.needsPassword, s.hub, s.businessHours, s.instruction, joint)
+            NoticeBadges(s.massDelivery, s.urgent, s.needsPassword, s.hub, needsHours(s), s.instruction, joint)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onGo) { Text(stringResource(R.string.action_go)) }
                 OutlinedButton(onClick = onStreetView) { Text(stringResource(R.string.action_street_view)) }
@@ -229,6 +231,11 @@ private fun StopCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = onDelivered) { Text(stringResource(R.string.action_delivered)) }
                 OutlinedButton(onClick = onNotDelivered) { Text(stringResource(R.string.action_not_delivered)) }
+            }
+            if (joint >= 2 || s.separate) {
+                TextButton(onClick = onSeparate) {
+                    Text(stringResource(if (s.separate) R.string.action_regroup else R.string.action_separate))
+                }
             }
         }
     }
@@ -288,8 +295,9 @@ fun StopDetailRoute(onDone: () -> Unit, viewModel: StopDetailViewModel = hiltVie
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.stop_detail_title, s.sequence), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        NoticeBadges(s.massDelivery, s.urgent, s.needsPassword, s.hub, s.businessHours, s.instruction)
+        NoticeBadges(s.massDelivery, s.urgent, s.needsPassword, s.hub, needsHours(s), s.instruction)
         s.recipient?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        if (needsHours(s)) OutlinedButton(onClick = { context.startOr(hoursSearchIntent(s), null) }) { Text(stringResource(R.string.action_search_hours)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { context.startOr(navigateIntent(s.address), mapSearchIntent(s.address)) }) { Text(stringResource(R.string.action_go)) }
             OutlinedButton(onClick = { scope.launch { context.startOr(streetViewIntent(context, s.address) ?: mapSearchIntent(s.address), mapSearchIntent(s.address)) } }) {
@@ -305,6 +313,10 @@ fun StopDetailRoute(onDone: () -> Unit, viewModel: StopDetailViewModel = hiltVie
         Text(stringResource(R.string.stop_edit_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         OutlinedTextField(s.address, { v -> viewModel.edit { it.copy(address = v) } }, label = { Text(stringResource(R.string.stop_address)) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(s.bagCodes.orEmpty(), { v -> viewModel.edit { it.copy(bagCodes = v) } }, label = { Text(stringResource(R.string.stop_bags)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (needsHours(s)) OutlinedTextField(
+            s.shopHours.orEmpty(), { v -> viewModel.edit { it.copy(shopHours = v) } },
+            label = { Text(stringResource(R.string.stop_shop_hours)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        )
         OutlinedTextField(
             s.packageCount?.toString().orEmpty(), { v -> viewModel.edit { it.copy(packageCount = v.filter(Char::isDigit).take(3).toIntOrNull()) } },
             label = { Text(stringResource(R.string.stop_packages)) }, singleLine = true,

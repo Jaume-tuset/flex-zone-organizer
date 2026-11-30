@@ -133,6 +133,11 @@ class StopsViewModel @Inject constructor(
 
     fun setStatus(id: String, status: StopStatus) = viewModelScope.launch { repository.setStatus(id, status) }
 
+    /** Splits a stop out of its joint group, or puts it back. Saves the whole stop, so nothing else changes. */
+    fun setSeparate(id: String, separate: Boolean) = viewModelScope.launch {
+        repository.find(id)?.let { repository.save(it.copy(separate = separate)) }
+    }
+
     fun addManual(address: String) = viewModelScope.launch {
         repository.addAll(today, listOf(StopSuggestion(address, null, null, false, false, false)))
     }
@@ -181,6 +186,10 @@ class StopDetailViewModel @Inject constructor(
 fun navigateIntent(address: String): Intent =
     Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(address)))
         .setPackage("com.google.android.apps.maps")
+
+/** Opens a Google search for the shop's hours; the app cannot read them itself (no free API). */
+fun hoursSearchIntent(stop: DeliveryStop): Intent =
+    Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, "horario ${stop.instruction.orEmpty()} ${stop.address}".replace(Regex("\\s+"), " ").trim())
 
 fun mapSearchIntent(address: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address)))
 

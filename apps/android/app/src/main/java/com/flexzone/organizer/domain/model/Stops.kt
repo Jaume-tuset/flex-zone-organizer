@@ -25,11 +25,36 @@ data class DeliveryStop(
     val recipient: String? = null,
     val lat: Double? = null,
     val lng: Double? = null,
+    /** The user split this stop out of a joint group it was wrongly merged into. */
+    val separate: Boolean = false,
+    /** Opening hours typed by the user, e.g. "09:00-14:00". Empty when unknown. */
+    val shopHours: String? = null,
 )
 
 /** Street part of an address (text before the first number), used to group stops. */
 fun streetOf(address: String): String =
     address.substringBefore(',').replace(Regex("""\s*\d.*$"""), "").trim().lowercase().ifEmpty { address.lowercase() }
+
+/** Building = street + house number ("Paseo alameda 39, C 12 4to" → "paseo alameda 39"). Falls back to the address. */
+fun buildingOf(address: String): String {
+    val number = Regex("""\d+""").find(address)?.value ?: return addressKey(address)
+    return streetOf(address) + " " + number
+}
+
+/** Sector = a grid cell of about 1 km. shortcut: fixed grid, not Valencia's real districts; upgrade with a districts file. */
+fun sectorOf(lat: Double, lng: Double): String = "${Math.floor(lat * 100).toInt()}/${Math.floor(lng * 100).toInt()}"
+
+/** Shops whose opening hours matter: they are delivered inside their hours, before mass deliveries. */
+val shopWords = Regex(
+    """perfumer|peluquer|barber|panader|farmac|tienda|boutique|supermerc|mercado|estanco|cafeter|restaura|""" +
+        """\bbar\b|\blocal\b|\bóptica|\boptica|zapater|lavander|quiosco|kiosko|carnicer|frutaler|pescader|florister|""" +
+        """librer|tintorer|horario""",
+    RegexOption.IGNORE_CASE,
+)
+
+/** True when the stop is a shop or has hours noted. */
+fun needsHours(s: DeliveryStop): Boolean =
+    s.businessHours || !s.shopHours.isNullOrBlank() || shopWords.containsMatchIn(listOfNotNull(s.address, s.instruction, s.recipient).joinToString(" "))
 
 /** Set only by the user. A not-delivered stop is never rescheduled automatically. */
 enum class StopStatus { PENDING, DELIVERED, NOT_DELIVERED }

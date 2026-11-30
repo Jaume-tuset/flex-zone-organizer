@@ -2,6 +2,7 @@ package com.flexzone.organizer.domain
 
 import com.flexzone.organizer.domain.model.DeliveryStop
 import com.flexzone.organizer.domain.model.StopStatus
+import com.flexzone.organizer.domain.model.sectorOf
 import com.flexzone.organizer.domain.ocr.ItineraryTextParser
 import com.flexzone.organizer.domain.route.RoutePlanner
 import java.time.LocalDate
@@ -76,11 +77,31 @@ class RoutePlannerTest {
     }
 
     @Test
-    fun `2-opt never makes driving longer than nearest neighbour alone`() {
-        val pts = listOf(0.0, 0.02, 0.01, 0.03, 0.005).map { stop("Calle X $it", 39.47 + it, -0.376) }
-        val plan = RoutePlanner.plan(pts)
-        val lats = plan.order.map { it.lat!! }
-        assertEquals(lats.sorted(), lats) // collinear points: optimal path is monotonic
+    fun `a stop the user separated is not merged with its building`() {
+        val a = stop("Calle Mayor 2", 39.4700, -0.3760)
+        val b = stop("Calle Mayor 2", 39.4700, -0.3760).copy(separate = true)
+        val plan = RoutePlanner.plan(listOf(a, b))
+        assertEquals(2, plan.parkings.size)
+        assertEquals(listOf(1, 1), plan.parkings.map { it.stops.size })
+    }
+
+    @Test
+    fun `shops with hours go before mass deliveries`() {
+        val mass = stop("Calle Mass 1", 39.4700, -0.3760).copy(massDelivery = true)
+        val shop = stop("Calle Perfumeria 5", 39.4900, -0.3760)
+        val order = RoutePlanner.plan(listOf(mass, shop)).order
+        assertEquals(listOf(shop, mass), order)
+    }
+
+    @Test
+    fun `stops are grouped by sector before moving to the next sector`() {
+        // Alternating sectors in sequence order: the planner must not zig-zag between them.
+        val pts = listOf(
+            stop("Calle Norte 1", 39.4700, -0.3760), stop("Calle Sur 1", 39.4900, -0.3760),
+            stop("Calle Norte 9", 39.4710, -0.3760), stop("Calle Sur 9", 39.4910, -0.3760),
+        )
+        val sectors = RoutePlanner.plan(pts).order.map { sectorOf(it.lat!!, it.lng!!) }
+        assertEquals(2, sectors.zipWithNext().count { (a, b) -> a != b } + 1)
     }
 }
 

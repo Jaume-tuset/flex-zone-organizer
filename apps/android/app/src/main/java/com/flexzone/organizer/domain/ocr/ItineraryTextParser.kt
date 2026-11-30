@@ -1,5 +1,7 @@
 package com.flexzone.organizer.domain.ocr
 
+import com.flexzone.organizer.domain.model.shopWords
+
 /** One stop proposed from OCR text. The user reviews every field before saving. */
 data class StopSuggestion(
     val address: String,
@@ -65,7 +67,7 @@ object ItineraryTextParser {
                 urgent = "urgente" in joined,
                 needsPassword = "contraseña" in joined,
                 hub = hubWord.containsMatchIn(joined),
-                businessHours = "horario" in joined || "local" in joined || "negocio" in joined || hours.containsMatchIn(joined),
+                businessHours = shopWords.containsMatchIn(joined) || hours.containsMatchIn(joined),
                 instruction = block.firstOrNull { instructionLine.matches(it) },
                 recipient = recipient,
             )

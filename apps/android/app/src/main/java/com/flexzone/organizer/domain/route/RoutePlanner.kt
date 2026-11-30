@@ -2,7 +2,9 @@ package com.flexzone.organizer.domain.route
 
 import com.flexzone.organizer.domain.model.DeliveryStop
 import com.flexzone.organizer.domain.model.StopStatus
-import com.flexzone.organizer.domain.model.addressKey
+import com.flexzone.organizer.domain.model.buildingOf
+import com.flexzone.organizer.domain.model.needsHours
+import com.flexzone.organizer.domain.model.sectorOf
 import com.flexzone.organizer.domain.model.streetOf
 import kotlin.math.asin
 import kotlin.math.cos
@@ -53,21 +55,22 @@ object RoutePlanner {
         val start = if (startLat != null && startLng != null) startLat to startLng else null
 
         val clusters = cluster(located)
-        // Urgent (time window) first: a deadline beats any fixed priority. Then HUB, mass, rest.
+        // Urgent (time window) first: a deadline beats any fixed priority. Then HUB, shops with
+        // hours (they must be reached inside their hours), mass deliveries, and the rest.
         val tiers = clusters.groupBy { c ->
             when {
                 c.any { it.urgent } -> 0
                 c.any { it.hub } -> 1
-                c.any { it.massDelivery } -> 2
-                else -> 3
+                c.any { needsHours(it) } -> 2
+                c.any { it.massDelivery } -> 3
+                else -> 4
             }
         }.toSortedMap().values
 
         var cur = start
         val parkings = mutableListOf<Parking>()
         for (tier in tiers) {
-            val spots = tier.map { toParking(it) }
-            val route = twoOpt(nearestNeighbour(spots, cur), cur)
+            val route = bySector(tier.map { toParking(it) }, cur)
             parkings += route
             cur = pos(route.last().parkAt)
         }
@@ -85,8 +88,8 @@ object RoutePlanner {
     }
 
     /**
-     * Greedy clustering: same street first, then anything within walking radius of the
-     * seed. Same address (joint orders) always lands in the same cluster.
+     * Greedy clustering: same building first (joint orders), then anything within walking
+     * radius of the seed. Stops the user separated always stand alone.
      */
     private fun cluster(stops: List<DeliveryStop>): List<List<DeliveryStop>> {
         val left = stops.sortedBy { it.sequence }.toMutableList()
@@ -94,8 +97,8 @@ object RoutePlanner {
         while (left.isNotEmpty()) {
             val seed = left.removeAt(0)
             val members = mutableListOf(seed)
-            val near = left.filter {
-                addressKey(it.address) == addressKey(seed.address) || haversineKm(pos(seed), pos(it)) <= WALK_RADIUS_KM
+            val near = if (seed.separate) emptyList() else left.filter {
+                !it.separate && (buildingOf(it.address) == buildingOf(seed.address) || haversineKm(pos(seed), pos(it)) <= WALK_RADIUS_KM)
             }.sortedBy { if (streetOf(it.address) == streetOf(seed.address)) 0 else 1 }
             members += near
             left -= near.toSet()
@@ -122,35 +125,27 @@ object RoutePlanner {
 
     private fun pos(s: DeliveryStop) = s.lat!! to s.lng!!
 
-    private fun nearestNeighbour(spots: List<Parking>, start: Pair<Double, Double>?): List<Parking> {
-        val left = spots.toMutableList()
+    private fun centroid(g: List<Parking>): Pair<Double, Double> =
+        g.map { pos(it.parkAt).first }.average() to g.map { pos(it.parkAt).second }.average()
+
+    /**
+     * Sector first, then building: spots are grouped by sector (~1 km cell), sectors are visited
+     * nearest-first from the van, and inside a sector the buildings follow street and number.
+     * shortcut: no 2-opt inside a sector, so driving can be a little longer than optimal.
+     */
+    private fun bySector(spots: List<Parking>, start: Pair<Double, Double>?): List<Parking> {
+        val groups = spots.groupBy { sectorOf(pos(it.parkAt).first, pos(it.parkAt).second) }.values
+            .map { g -> g.sortedWith(compareBy({ streetOf(it.parkAt.address) }, { houseNumber(it.parkAt.address) })) }
+        val left = groups.toMutableList()
         val out = mutableListOf<Parking>()
-        var cur = start ?: pos(left.minBy { it.parkAt.sequence }.parkAt)
+        var cur = start ?: pos(left.first().first().parkAt)
         while (left.isNotEmpty()) {
-            val next = left.minBy { haversineKm(cur, pos(it.parkAt)) }
-            out += next; left -= next; cur = pos(next.parkAt)
+            val next = left.minBy { g -> haversineKm(cur, centroid(g)) }
+            out += next
+            left -= next
+            cur = pos(next.last().parkAt)
         }
         return out
-    }
-
-    /** 2-opt on the open path of parking spots: reverse a segment while it shortens driving. */
-    private fun twoOpt(route: List<Parking>, start: Pair<Double, Double>?): List<Parking> {
-        if (route.size < 3) return route
-        val r = route.toMutableList()
-        fun d(a: Pair<Double, Double>?, b: Pair<Double, Double>) = if (a == null) 0.0 else haversineKm(a, b)
-        var improved = true
-        var guard = 0
-        while (improved && guard++ < 50) {
-            improved = false
-            for (i in 0 until r.size - 1) for (k in i + 1 until r.size) {
-                val prev = if (i == 0) start else pos(r[i - 1].parkAt)
-                val next = r.getOrNull(k + 1)?.let { pos(it.parkAt) }
-                val before = d(prev, pos(r[i].parkAt)) + (next?.let { haversineKm(pos(r[k].parkAt), it) } ?: 0.0)
-                val after = d(prev, pos(r[k].parkAt)) + (next?.let { haversineKm(pos(r[i].parkAt), it) } ?: 0.0)
-                if (after + 1e-9 < before) { r.subList(i, k + 1).reverse(); improved = true }
-            }
-        }
-        return r
     }
 
     fun haversineKm(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {

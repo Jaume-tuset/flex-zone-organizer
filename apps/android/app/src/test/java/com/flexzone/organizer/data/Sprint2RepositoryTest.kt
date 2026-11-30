@@ -181,6 +181,19 @@ class Sprint2RepositoryTest {
     }
 
     @Test
+    fun separateFlagAndShopHoursArePersisted() = runTest {
+        val repo = StopsRepository(db.stopsDao(), clock)
+        repo.addAll(today, listOf(StopSuggestion("Calle Perfumeria 5", null, null, false, false, false)))
+        val stop = repo.observeDay(today).first().single()
+        repo.save(stop.copy(separate = true, shopHours = " 09:00-14:00 "))
+        val back = repo.find(stop.id)!!
+        assertTrue(back.separate)
+        assertEquals("09:00-14:00", back.shopHours)
+        repo.save(back.copy(shopHours = "")) // blank clears the hours
+        assertNull(repo.find(stop.id)!!.shopHours)
+    }
+
+    @Test
     fun rulesAddEditDelete() = runTest {
         val repo = StopsRepository(db.stopsDao(), clock)
         repo.addRules(com.flexzone.organizer.ui.stops.DMS_RULES)

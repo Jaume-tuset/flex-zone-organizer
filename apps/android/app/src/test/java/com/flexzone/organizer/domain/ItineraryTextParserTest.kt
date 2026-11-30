@@ -57,6 +57,13 @@ class ItineraryTextParserTest {
     }
 
     @Test
+    fun `a shop named in the instruction is flagged as needing hours`() {
+        val s = ItineraryTextParser.parse("# X1\nCalle A 2\nEntregar en perfumería").single()
+        assertTrue(s.businessHours)
+        assertEquals("Entregar en perfumería", s.instruction)
+    }
+
+    @Test
     fun `urgent only when the word appears`() {
         val s = ItineraryTextParser.parse("# X1\nCalle A 2\nURGENTE").single()
         assertTrue(s.urgent)

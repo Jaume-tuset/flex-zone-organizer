@@ -184,6 +184,12 @@
     <string name="secure_note_error">No se pudo descifrar esta nota.</string>
     <string name="action_copy">Copiar</string>
 
+    <!-- Sprint 8: shops, joint orders -->
+    <string name="action_separate">Separar del grupo</string>
+    <string name="action_regroup">Volver a agrupar</string>
+    <string name="action_search_hours">Buscar horario en Google</string>
+    <string name="stop_shop_hours">Horario de la tienda (ej. 09:00-14:00)</string>
+
     <!-- Sprint 7: notices, grouping, park-and-walk route -->
     <string name="notice_hub">HUB</string>
     <string name="notice_business">LOCAL CON HORARIO</string>

@@ -56,6 +56,7 @@ class StopsRepository @Inject constructor(
                     // A changed address invalidates the cached coordinates.
                     if (prev?.address == stop.address.trim()) prev.lat else null,
                     if (prev?.address == stop.address.trim()) prev.lng else null,
+                    separate = stop.separate, shopHours = stop.shopHours?.trim()?.ifEmpty { null },
                 ),
             ),
         )
@@ -111,5 +112,5 @@ class StopsRepository @Inject constructor(
 
 private fun DeliveryStopEntity.toDomain() = DeliveryStop(
     id, LocalDate.parse(workDate), sequence, address, bagCodes, packageCount, massDelivery, urgent, needsPassword,
-    StopStatus.valueOf(status), hub, businessHours, instruction, recipient, lat, lng,
+    StopStatus.valueOf(status), hub, businessHours, instruction, recipient, lat, lng, separate, shopHours,
 )

@@ -36,7 +36,7 @@ import androidx.room.migration.Migration
     ],
     version = FzoDatabase.VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8)],
 )
 abstract class FzoDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
@@ -48,7 +48,7 @@ abstract class FzoDatabase : RoomDatabase() {
     abstract fun secureNoteDao(): SecureNoteDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val NAME = "fzo.db"
     }
 }

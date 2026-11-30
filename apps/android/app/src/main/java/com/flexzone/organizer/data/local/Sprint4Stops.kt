@@ -33,6 +33,9 @@ data class DeliveryStopEntity(
     @ColumnInfo(name = "recipient") val recipient: String? = null,
     @ColumnInfo(name = "lat") val lat: Double? = null,
     @ColumnInfo(name = "lng") val lng: Double? = null,
+    // v8: user split from a joint group; shop opening hours typed by the user.
+    @ColumnInfo(name = "separate", defaultValue = "0") val separate: Boolean = false,
+    @ColumnInfo(name = "shop_hours") val shopHours: String? = null,
 )
 
 /** v4: per-address memory (photo + notes), keyed by the normalized address. */
